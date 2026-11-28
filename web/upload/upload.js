@@ -12,12 +12,12 @@ const findingsList = document.getElementById("findings");
 const noFindings = document.getElementById("no-findings");
 const currentClip = document.getElementById("current-clip");
 const recordedAds = ["planty-ad", "sara-ad"];
-const samples = ["sidegra", "allergin", "planty", "sara", "covered", ...recordedAds];
+const caseSamples = ["sidegra", "allergin", ...recordedAds];
+const samples = [...caseSamples, "planty", "sara", "covered"];
 const language = window.clipLanguage;
 const copy = () => window.uploadMessages[language.get()];
 let selected;
 let selectedSample;
-let selectionChanged = false;
 let reportOnScreen;
 let statusMessage;
 let errorMessage;
@@ -46,7 +46,7 @@ function showError(key, range) {
 }
 
 function updateSelection() {
-  for (const id of ["allergin", "sidegra", ...recordedAds]) {
+  for (const id of caseSamples) {
     document.getElementById("source-" + id).hidden = selectedSample !== id;
   }
   const name = recordedAds.includes(selectedSample) ? selectedSample + "-name" : "sample-" + selectedSample;
@@ -61,7 +61,6 @@ function clearFindings() {
 }
 
 function resetSelection() {
-  selectionChanged = true;
   sampleLoad?.abort();
   sampleLoad = undefined;
   request?.abort();
@@ -115,10 +114,6 @@ input.addEventListener("change", () => {
   previewFile(input.files[0]);
 });
 
-function samplePath(id) {
-  return (recordedAds.includes(id) ? "./media/local/" : "./media/") + id + ".mp4";
-}
-
 async function openSample(id) {
   resetSelection();
   input.value = "";
@@ -127,7 +122,7 @@ async function openSample(id) {
   sampleLoad = load;
   setStatus("loadingSample");
   try {
-    const response = await fetch(samplePath(id), { signal: load.signal });
+    const response = await fetch("./media/" + id + ".mp4", { signal: load.signal });
     if (!response.ok) throw new Error("Sample unavailable");
     const blob = await response.blob();
     if (sampleLoad !== load) return;
@@ -403,30 +398,6 @@ window.addEventListener("pagehide", event => {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
 });
 
-
-// Rehearsal links use the same MP4 and upload path as the two case buttons.
+// Direct links open a known case using the same path as its button.
 const linkedCase = new URLSearchParams(window.location.search).get("case");
-if (linkedCase === "allergin" || linkedCase === "sidegra") openSample(linkedCase);
-
-// A teammate without a local excerpt can still open the publisher's original and our dated review.
-window.addEventListener("DOMContentLoaded", () => {
-  for (const id of recordedAds) enableLocalAd(id);
-});
-
-async function enableLocalAd(id) {
-  let available = false;
-  try {
-    const response = await fetch(samplePath(id), { method: "HEAD", cache: "no-store" });
-    available = response.ok && response.headers.get("content-type")?.startsWith("video/mp4");
-  } catch { /* Keep the publisher link available when no local excerpt can be loaded. */ }
-  document.getElementById("sample-" + id).hidden = !available;
-  if (linkedCase !== id || selectionChanged) return;
-  if (available) {
-    openSample(id);
-  } else {
-    const review = document.getElementById("review-" + id);
-    const details = review.querySelector("details");
-    if (details) details.open = true;
-    review.scrollIntoView({ block: "nearest" });
-  }
-}
+if (caseSamples.includes(linkedCase)) openSample(linkedCase);

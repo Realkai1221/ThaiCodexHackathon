@@ -2,7 +2,7 @@
 
 ## Original Thai-language ads
 
-Measured on 28 November 2026. The selected excerpts retain the publisher’s visuals and original Thai audio. The local MP4s are private browser-playback captures. GitHub carries source links and the actual JSON reports saved from the upload page. Timestamps in the reports are relative to the start of each excerpt.
+These checks ran on 28 November 2026. The repository includes the two short browser-playback captures used for these source-linked comparisons. Each retains the publisher’s visuals and original Thai audio. The recorded reports use time relative to the start of each excerpt. [Planty Life test input](planty-ad.mp4) · [SARA test input](sara-ad.mp4)
 
 | Publisher and original interval | Result on the selected interval | Official evidence |
 |---|---|---|

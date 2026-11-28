@@ -232,10 +232,35 @@ test("switching language during and after a check preserves playback and origina
   assert.equal(posts, 1);
 });
 
-test("direct case links open only a packaged FDA demo", () => {
+test("direct links fetch the bundled real ad and post it once to the upload checker", async () => {
+  for (const id of ["planty-ad", "sara-ad"]) {
+    const filename = id + ".mp4";
+    const bytes = fs.readFileSync(path.join(__dirname, "../web/upload/media", filename));
+    const requests = [];
+    let uploaded;
+    const app = loadUpload(async (url, options) => {
+      requests.push([options.method || "GET", url]);
+      if (url === "./media/" + filename) {
+        return { ok: true, blob: async () => new Blob([bytes], { type: "video/mp4" }) };
+      }
+      uploaded = options.body.get("video");
+      return { ok: true, json: async () => ({ checkedWindows: 1, totalWindows: 1, findings: [] }) };
+    }, "?case=" + id);
+    await new Promise(resolve => setImmediate(resolve));
+    const video = app.element("preview");
+    assert.equal(video.src, "blob:" + filename);
+    assert.equal(app.element("source-" + id).hidden, false);
+    await video.fire("loadedmetadata");
+    assert.deepEqual(requests, [["GET", "./media/" + filename], ["POST", "/api/clips/analyze"]]);
+    assert.equal(uploaded.name, filename);
+    assert.deepEqual(Buffer.from(await uploaded.arrayBuffer()), bytes);
+  }
+});
+
+test("FDA deep links still open and unrelated query values never fetch media", () => {
   const requests = [];
   const loading = url => { requests.push(url); return new Promise(() => {}); };
-  for (const id of ["sidegra", "allergin", "../external", "sara", ""]) {
+  for (const id of ["sidegra", "allergin", "../external", "https://example.com/ad.mp4", "sara", ""]) {
     loadUpload(loading, "?case=" + encodeURIComponent(id));
   }
   assert.deepEqual(requests, ["./media/sidegra.mp4", "./media/allergin.mp4"]);
