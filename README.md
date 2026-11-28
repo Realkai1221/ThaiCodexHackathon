@@ -2,7 +2,7 @@
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
-**For judges:** The current upload demo accepts MP4 clips. Taking a photo directly in SureKon is a planned feature. We want shoppers to be able to photograph a product label with their phone and see which visible details, such as the product name or registration number, match Thai FDA records.
+**For judges — photo analysis is partially implemented.** SureKon’s AI product investigator already lets you choose a product photo or paste a screenshot. The demo backend has no OpenAI API key configured, so it cannot analyse the image or return a finding. To try a working check now, upload an MP4 clip.
 
 The [presentation guide](presentation/README.md) includes the Planty Life YouTube warning recordings, the SARA label match, and the Vistra TikTok LIVE recording and screenshot.
 
