@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from .evidence import normalise
+from .evidence import SARA_RECORD, normalise
 from .recognition import InvalidCapture
 from .upload_integration import CLIP_PATH, MAX_CLIP_BYTES
 
@@ -178,8 +178,29 @@ def encode_window(samples):
 def finding_key(finding):
     source = finding.get("source") or {}
     product = source.get("url") or "".join(normalise(finding.get("labelText", "")).split())
+    if finding.get("alertLot"):
+        # The lot alert is about the label. Overlapping audio can contain different words.
+        return finding["state"], product, "lot", finding["alertLot"]
     claim = "".join(normalise(finding.get("transcript", "")).split()).strip(".!。！")
     return finding["state"], product, claim
+
+
+async def compare_upload_frames(checker, duration_ms, labels):
+    compare = getattr(checker, "compare_printed_labels", None)
+    if compare is None:
+        return None
+    cache = {}
+    # Probe the whole-second frames. Verify an exact reading against a neighboring
+    # half-second sample before reporting it. Reuse each image's OCR within this clip.
+    for time in range(0, duration_ms, 2 * LABEL_INTERVAL_MS):
+        anchor = (time, labels[time / 1000])
+        neighbors = [(other, labels[other / 1000]) for other in (time - LABEL_INTERVAL_MS, time + LABEL_INTERVAL_MS)
+                     if 0 <= other < duration_ms]
+        if neighbors:
+            result = await compare(anchor, neighbors, cache)
+            if isinstance(result, dict):
+                return result
+    return None
 
 
 async def cancel_on_disconnect(request, scope):
@@ -237,6 +258,21 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels):
             continue
         if findings and start < findings[-1]["endMs"] and finding_key(finding) == finding_key(findings[-1]):
             findings[-1]["endMs"] = end
+            if finding.get("alertLot"):
+                findings[-1]["labelText"] = finding["labelText"]
         else:
             findings.append({**finding, "startMs": start, "endMs": end})
+    if not any(item["state"] == "match" and (item.get("source") or {}).get("url") == SARA_RECORD["url"]
+               for item in findings):
+        try:
+            comparison = await compare_upload_frames(checker, duration_ms, labels)
+        except Exception as exc:
+            # The spoken pass completed, but an unreadable frame or unavailable OCR
+            # must not turn an incomplete visual check into an apparently full report.
+            logging.error("Printed-label comparison unavailable (%s)", type(exc).__name__)
+            report["error"] = {"startMs": 0, "endMs": duration_ms, "detail": "Printed-label comparison unavailable. Try again."}
+            code = exc.status_code if isinstance(exc, HTTPException) else 503
+            return JSONResponse(report, status_code=code, headers=headers)
+        if comparison:
+            report["screenComparisons"] = [comparison]
     return JSONResponse(report, headers=headers)

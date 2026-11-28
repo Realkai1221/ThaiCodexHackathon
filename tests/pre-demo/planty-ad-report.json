@@ -1,0 +1,31 @@
+{
+  "durationMs": 10133,
+  "checkedWindows": 3,
+  "totalWindows": 3,
+  "findings": [
+    {
+      "state": "unknown",
+      "titleTh": "ยังยืนยันไม่ได้",
+      "titleEn": "Unable to verify",
+      "detailTh": "ข้อมูลในช่วงนี้ยังจับคู่คำกล่าวและฉลากกับหลักฐานที่ตรวจสอบได้ไม่ครบ",
+      "detailEn": "The visible label and spoken claim could not both be matched to a reviewed record. Check a clearer label or consult the official source.",
+      "source": null,
+      "transcript": "แพนตี้ไลฟ์ คืออะไร แพนตี้ไลฟ์ เป็นกรีนสมุนไพรบำบัดอาการปวดข้อและโรคกระดูก",
+      "labelText": "Planty\nlife\nsody cream\nлnty\nbody cream",
+      "claimReview": {
+        "titleTh": "คำกล่าวเรื่องบำบัดโรคขัดกับข้อมูลของ อย.",
+        "titleEn": "The spoken treatment claim conflicts with Thai FDA findings",
+        "detailTh": "ผู้พูดระบุชื่อ Planty Life และอ้างว่าบำบัดอาการหรือโรคของข้อหรือกระดูกได้ อย. ระบุว่าเป็นครีมบำรุงผิวและชี้ว่าคำโฆษณานี้เกินจริง ผลนี้ครอบคลุมเฉพาะคำกล่าวที่ได้ยิน",
+        "detailEn": "The speaker names Planty Life and claims it can treat a bone or joint condition. The Thai FDA identified it as a body cream and found these advertising claims exaggerated. This review covers the named claim in the audio.",
+        "source": {
+          "title": "Thai Anti-Fake News Center · Thai FDA findings",
+          "titleTh": "ศูนย์ต่อต้านข่าวปลอม · ข้อมูลจาก อย.",
+          "date": "2026-11-24",
+          "url": "https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/"
+        }
+      },
+      "startMs": 0,
+      "endMs": 6500
+    }
+  ]
+}

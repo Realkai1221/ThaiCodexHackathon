@@ -23,9 +23,9 @@ function browser() {
   }) };
   vm.runInNewContext(script, { window, document });
   const video = { pause: () => calls.push("pause") };
-  function card() {
+  function card(explanation = "อย. กล่าวถึง 500 มก.", locale) {
     const controls = [];
-    window.clipNarration.addTo({ append: (...nodes) => controls.push(...nodes) }, "อย. กล่าวถึง 500 มก.", "0–6.5", video);
+    window.clipNarration.addTo({ append: (...nodes) => controls.push(...nodes) }, explanation, "0–6.5", video, locale);
     return controls;
   }
   return { calls, voices, synth, card, stop: window.clipNarration.stop };
@@ -50,6 +50,33 @@ test("reading uses only an installed Thai voice, including voices discovered aft
   assert.match(button["aria-label"], /หยุดฟัง.*0–6.5/);
   utterance.onend();
   assert.match(button.textContent, /ฟังคำอธิบาย/);
+});
+
+test("English narration reads the English finding with an installed English voice", () => {
+  const { calls, voices, card } = browser();
+  const explanation = "The ingredient and strength match the registry.";
+  const [button, notice] = card(explanation, "en");
+  assert.equal(button.textContent, "Listen to explanation");
+  assert.match(button["aria-label"], /clip segment 0–6.5/);
+
+  voices.push({ lang: "en-US", localService: false }, { lang: "th-TH", localService: true });
+  button.click();
+  assert.equal(calls.length, 0);
+  assert.match(notice.textContent, /No English voice/);
+
+  const english = { lang: "en-GB", localService: true };
+  voices.push(english);
+  button.click();
+  const [pause, utterance] = calls;
+  assert.equal(pause, "pause");
+  assert.equal(utterance.voice, english);
+  assert.equal(utterance.lang, "en-GB");
+  assert.equal(utterance.text, explanation);
+  assert.equal(notice.textContent, "");
+  assert.equal(button.textContent, "Stop reading");
+  utterance.onerror();
+  assert.equal(button.textContent, "Listen to explanation");
+  assert.match(notice.textContent, /Please try again/);
 });
 
 test("switching findings stops the first reading and late callbacks cannot stop the new one", () => {

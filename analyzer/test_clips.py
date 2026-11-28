@@ -12,6 +12,7 @@ from PIL import Image
 from starlette.datastructures import UploadFile
 
 from analyzer.clips import SAMPLE_RATE, analyze_upload, decode_audio, decode_clip, decode_labels, label_times, windows
+from analyzer.evidence import assess
 from analyzer.recognition import InvalidCapture
 from analyzer.upload_integration import MAX_CLIP_BYTES
 
@@ -116,6 +117,25 @@ class ClipUploadTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((report["durationMs"], report["checkedWindows"], report["totalWindows"]), (10_000, 3, 3))
         self.assertEqual([(item["state"], item["startMs"], item["endMs"]) for item in report["findings"]],
                          [("warning", 0, 10_000), ("unknown", 8000, 10_000)])
+
+    async def test_overlapping_fragments_for_one_lot_merge_with_the_last_sampled_label(self):
+        label = "SIDEGRA 100 mg LOT A665200"
+        initial = assess("บนฉลากเขียนว่า", label, label)
+        repeated = assess("ดูเลขรุ่นนี้ค่ะ", label + " (กล่อง)", label)
+        other = "ALLERGIN SYRUP LOT L2511035"
+        distinct = assess("ดูเลขรุ่นนี้ค่ะ", other, other)
+        _, report = await self.report([initial, repeated, distinct])
+        first, second = report["findings"]
+        self.assertEqual((first["alertLot"], first["startMs"], first["endMs"]), ("A665200", 0, 10_000))
+        self.assertEqual(first["transcript"], initial["transcript"])
+        self.assertEqual(first["labelText"], repeated["labelText"])
+        self.assertEqual((second["alertLot"], second["startMs"]), ("L2511035", 8000))
+
+    async def test_different_spoken_claims_about_one_product_remain_separate(self):
+        first = assess("ครีมนี้รักษาโรคข้อ", "Planty Life", "Planty Life")
+        second = assess("ผลิตภัณฑ์นี้รักษาโรคกระดูก", "Planty Life", "Planty Life")
+        _, report = await self.report([first, second, {"state": "quiet"}])
+        self.assertEqual([item["transcript"] for item in report["findings"]], [first["transcript"], second["transcript"]])
 
     async def test_quiet_clip_and_partial_failure_have_distinct_reports(self):
         quiet = {"state": "quiet"}
