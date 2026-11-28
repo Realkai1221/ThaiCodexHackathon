@@ -1,4 +1,4 @@
-# Present the Planty Life YouTube check
+# Present the Planty Life and SARA YouTube checks
 
 [Download the spoken-warning recording (22 seconds)](planty-life-spoken-warning.mp4?raw=true) · [Download the printed-warning recording (7 seconds)](planty-life-printed-warning.mp4?raw=true)
 
@@ -8,7 +8,7 @@ Both recordings show the extension checking the publisher’s original Thai ad i
 
 The demonstrated setup used macOS with Apple Vision, Python 3.12, Apple Command Line Tools and desktop Chrome 116 or newer. The stylized logo reader used in these runs relies on Apple Vision.
 
-1. Download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/youtube-presentation.zip). Keep the extension and analyzer from the same download.
+1. Download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/live-youtube-harness.zip). Keep the extension and analyzer from the same download.
 2. Open a terminal in the extracted folder containing `README.md`, `extension` and `analyzer`. If Apple Command Line Tools are missing, run `xcode-select --install` and finish the installer. Start the analyzer with these commands.
 
    ```sh
@@ -27,5 +27,10 @@ The demonstrated setup used macOS with Apple Vision, Python 3.12, Apple Command 
 | --- | --- | --- |
 | The narrator’s treatment claim | Open the [original ad at 0:05](https://www.youtube.com/watch?v=k1E4TUoaJWg&t=5s) and pause at **0:05**. Choose **Start checking this tab** in the extension, then play with sound. | In two rehearsals the red spoken-claim warning appeared at **0:22 on the YouTube clock**. Click it to show the Thai transcript about joint pain and bone disease, the explanation and the dated official source. |
 | A quicker visual check | Open the [same ad from the beginning](https://www.youtube.com/watch?v=k1E4TUoaJWg), pause at **0:00**, start checking the tab, then play. | In two rehearsals the warning appeared near **0:03**. The panel quotes the printed Thai claim about strengthening bone tissue and cartilage, read from two separate frames. |
+| The SARA ingredient and strength | Open the [original Thai SARA ad](https://www.youtube.com/watch?v=lj_NlmjHyXw). Use theater mode, select **Settings → Quality → 1080p**, pause at **0:00**, start checking the tab, then play at normal speed. | Around **0:10** the green sign identified the printed paracetamol 500 mg per tablet. Pause on the sign if you want more reading time. Open the panel to see the original label wording and registration **1A 821/43**. [Thai FDA registry](https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz) |
 
-Click **Stop checking** before switching between rehearsals. If YouTube plays a preroll, wait for the Planty Life video before cueing it. Timing varies with the laptop and playback. The recordings above can be played offline.
+On the integrated release, the Planty warning appeared at **0:04.3** in the standard player and the SARA match at **0:10.0** in theater mode. Both ads were playing at normal speed. With YouTube on Auto, some runs missed the brief SARA pack shot. A smaller or compressed image can make the printed dose unreadable. The green sign covers the label's ingredient and strength. The red sign covers the specific treatment claim. The checker samples the playing tab and compares it with the reviewed records. The video URL and playback time do not select a result.
+
+The captured panels show the quoted evidence and the source that appeared during playback. [Planty Life warning](planty-live-source.png) · [SARA label match](sara-live-source.png)
+
+Click **Stop checking** before switching between rehearsals. If YouTube plays a preroll, wait for the requested video before cueing it. Timing varies with the laptop and playback. The recordings above can be played offline.

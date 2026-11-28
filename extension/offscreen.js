@@ -4,10 +4,9 @@ const API = "http://127.0.0.1:8765/analyze";
 const WINDOW_MS = 6500;
 const EDITED_SPEECH_WINDOW_MS = 10500;
 const STRIDE_MS = 4000;
-const SAMPLE_MS = 650;
+const SAMPLE_MS = 300;
 const MAX_RESULT_AGE_MS = 20000;
 const READ_ALOUD_GRACE_MS = 8000;
-const PRINT_INTERVAL_MS = 3500;
 const RECENT_SPOKEN_MS = 10000;
 const video = document.getElementById("preview");
 const canvas = document.createElement("canvas");
@@ -69,7 +68,6 @@ function reset(s, keepScene = false, cameraCut = false) {
   if (!cameraCut || !s.checkingMixedSpeech) s.request?.abort();
   s.printRequest?.abort();
   s.firstPrintFrame = null;
-  s.nextPrintCheck = 0;
   if (!cameraCut) {
     s.audioEpoch = (s.audioEpoch || 0) + 1;
     for (const recorder of s.recorders) if (recorder.state !== "inactive") recorder.stop();
@@ -117,11 +115,11 @@ async function drawFrame(s) {
     s.previousFrame = null;
     s.previousMask = null;
     s.overlayHistory = [];
-    s.layoutSettlesAt = now + 2 * SAMPLE_MS;
+    s.layoutSettlesAt = now + 1300;
     await notify(s, "FINDING", nextFindingState(s));
   }
   if (now < s.layoutSettlesAt) return false;
-  const scale = Math.min(1, 1280 / Math.max(region.width, region.height));
+  const scale = Math.min(1, 1920 / Math.max(region.width, region.height));
   const width = Math.max(1, Math.round(region.width * scale));
   const height = Math.max(1, Math.round(region.height * scale));
   if (canvas.width !== width || canvas.height !== height) {
@@ -230,9 +228,11 @@ async function analyze(s, item) {
       s.generation > item.generation && s.audioEpoch === item.audioEpoch && age < RECENT_SPOKEN_MS && !s.finding;
     if ((sceneReady && item.generation === s.generation) || justHeard) {
       s.busy = false;
-      const inconclusiveSpeech = finding.state === "unknown" && s.finding?.scope === "printed-claim";
+      expireFinding(s);
+      const protectedFinding = (finding.state === "unknown" && ["printed-label", "printed-claim"].includes(s.finding?.scope)) ||
+        (finding.state === "match" && s.finding?.state === "warning");
       const eligible = !item.mixedScene || finding.scope === "spoken-claim";
-      if (eligible && finding.state !== "quiet" && !inconclusiveSpeech && age < MAX_RESULT_AGE_MS) {
+      if (eligible && finding.state !== "quiet" && !protectedFinding && age < MAX_RESULT_AGE_MS) {
         s.finding = finding;
         s.findingExpires = item.ended + (justHeard ? RECENT_SPOKEN_MS : MAX_RESULT_AGE_MS);
       }
@@ -273,9 +273,12 @@ async function checkPrintedPair(s, first, last, ended) {
     if (response.status === 429) return;
     if (!response.ok) throw new Error("Printed claim check returned HTTP " + response.status);
     const { finding } = await response.json();
-    if (finding?.state !== "warning" || finding.scope !== "printed-claim" || controller.signal.aborted) return;
+    const warning = finding?.state === "warning" && finding.scope === "printed-claim";
+    const match = finding?.state === "match" && finding.scope === "printed-label";
+    if ((!warning && !match) || controller.signal.aborted) return;
     if (s.stopped || s.generation !== generation || !await checkScene(s) || s.generation !== generation || s.stopped) return;
-    if (performance.now() - ended >= MAX_RESULT_AGE_MS) return;
+    expireFinding(s);
+    if (performance.now() - ended >= MAX_RESULT_AGE_MS || (match && s.finding?.state === "warning")) return;
     s.finding = finding;
     s.findingExpires = ended + MAX_RESULT_AGE_MS;
     await notify(s, "FINDING", nextFindingState(s));
@@ -290,16 +293,14 @@ async function checkPrintedPair(s, first, last, ended) {
 function samplePrintedClaim(s) {
   const now = performance.now();
   if (!s.hasVisibleVideo || s.speaking) { s.firstPrintFrame = null; return; }
-  if (s.printRequest || now < s.nextPrintCheck || s.finding?.state === "warning") return;
-  const first = s.firstPrintFrame;
-  if (!first || now - first.time > 3 * SAMPLE_MS) {
-    s.firstPrintFrame = { time: now, frame: snapshot() };
-    return;
-  }
-  if (now - first.time < SAMPLE_MS) return;
-  s.firstPrintFrame = null;
-  s.nextPrintCheck = now + PRINT_INTERVAL_MS;
-  void checkPrintedPair(s, first.frame, snapshot(), now);
+  if (s.printRequest || s.finding?.state === "warning") return;
+  const previous = s.firstPrintFrame;
+  const latest = { time: now, frame: snapshot() };
+  s.firstPrintFrame = latest;
+  // The last submitted end frame becomes the next start, including after a
+  // slow OCR reply. Seek and scene changes discard the anchor.
+  if (!previous || now - previous.time > 3 * SAMPLE_MS) return;
+  void checkPrintedPair(s, previous.frame, latest.frame, now);
 }
 
 function recordWindow(s) {
@@ -357,7 +358,7 @@ async function tick(s) {
 async function begin({ id, streamId, printedClaims }) {
   release(current);
   const s = { id, generation: 0, stopped: false, recorders: new Set(), nextWindow: 0,
-    lastSubmittedEnd: -1, pending: null, request: null, printedClaims, nextPrintCheck: 0 };
+    lastSubmittedEnd: -1, pending: null, request: null, printedClaims };
   current = s;
   try {
     const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };

@@ -2,7 +2,7 @@
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
-**Presenting the Chrome extension?** The [YouTube rehearsal guide and recordings](presentation/README.md) include the verified spoken and printed warnings.
+**Presenting the Chrome extension?** The [YouTube rehearsal guide and recordings](presentation/README.md) show the Planty Life warning and the SARA ingredient-and-strength match.
 
 Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/) plays a prepared scenario.
 

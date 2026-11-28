@@ -33,6 +33,8 @@ The extension checks visible advertising text independently through `POST /analy
 
 A green sign requires a standalone reading of the SARA ingredient and strength, the name in both images, and a matching ingredient, strength and registration number on the ending label. A second speech pass can clarify an ingredient spelling only after unprompted speech already contains the matching amount and unit. It uses a small list of ingredient names and cannot trigger a warning. A match confirms only those two spoken details. [SARA registration record](https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz)
 
+The live visual endpoint `POST /analyze/printed-claim` also checks the SARA pack while the ad plays. It returns a `printed-label` match when two distinct frames each show the brand and paracetamol 500 mg per tablet. The panel quotes the printed field and links to the registration. Contradictory strengths or ingredients block a match. The visual worker runs alongside speech recognition. [SARA registration record](https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz)
+
 The analyzer defers unfinished speech to leave room for a trailing Thai negation. A complete named statement between two pauses can be checked with the surrounding speech retained as context. Unclear speech, continuous background sound, obscured labels and product switches can delay or prevent a finding. For example, the tested Thai voice pronounced one joint-disease phrase as `โรคข้อ`, which Whisper transcribed as `รูปข้อ`. That wording produced an unverified result.
 
 ## Person 1 integration

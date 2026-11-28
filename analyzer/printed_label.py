@@ -44,6 +44,18 @@ def printed_fields(label):
     return "\n".join(lines[start:end]).strip()
 
 
+def label_review(text):
+    return {
+        "titleTh": "ฉลากระบุพาราเซตามอล 500 มก. ต่อเม็ด ตรงกับข้อมูลทะเบียนยา",
+        "titleEn": "Printed paracetamol 500 mg per tablet matches a Thai registry entry",
+        "detailTh": "อ่านชื่อซาร่า ตัวยาพาราเซตามอล และความแรง 500 มิลลิกรัมต่อเม็ดได้จากภาพ "
+                    "ข้อมูลส่วนนี้ตรงกับทะเบียนยาที่อ้างอิง การเปรียบเทียบนี้ครอบคลุมเฉพาะตัวยาและความแรงบนฉลาก",
+        "detailEn": "The visible SARA label and the cited Thai drug record both list paracetamol 500 mg "
+                    "per tablet. This comparison covers the printed ingredient and strength only.",
+        "labelText": text, "source": SARA_RECORD,
+    }
+
+
 def compare_neighbors(anchor, neighbors, read_label, cache):
     def observe(frame):
         if frame not in cache:
@@ -56,14 +68,6 @@ def compare_neighbors(anchor, neighbors, read_label, cache):
         return None
     for other_time, other_frame in neighbors:
         if other_frame != frame and observe(other_frame):
-            return {
-                "startMs": min(time, other_time), "endMs": max(time, other_time),
-                "titleTh": "ฉลากระบุพาราเซตามอล 500 มก. ต่อเม็ด ตรงกับข้อมูลทะเบียนยา",
-                "titleEn": "Printed paracetamol 500 mg per tablet matches a Thai registry entry",
-                "detailTh": "อ่านชื่อซาร่า ตัวยาพาราเซตามอล และความแรง 500 มิลลิกรัมต่อเม็ดได้จากภาพ "
-                            "ข้อมูลส่วนนี้ตรงกับทะเบียนยาที่อ้างอิง การเปรียบเทียบนี้ครอบคลุมเฉพาะตัวยาและความแรงบนฉลาก",
-                "detailEn": "The visible SARA label and the cited Thai drug record both list paracetamol 500 mg "
-                            "per tablet. This comparison covers the printed ingredient and strength only.",
-                "labelText": text, "source": SARA_RECORD,
-            }
+            return {"startMs": min(time, other_time), "endMs": max(time, other_time),
+                    **label_review(text)}
     return None

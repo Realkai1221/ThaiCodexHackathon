@@ -1,15 +1,17 @@
 """The shared single-window service for live tabs and uploaded clips."""
 
 import asyncio
+import hashlib
 import logging
 import re
+import time
 from functools import partial
 
 from fastapi import HTTPException
 
 from .evidence import assess, normalise
 from .printed_claim import has_printed_planty, printed_planty_warning, same_printed_claim
-from .printed_label import compare_neighbors
+from .printed_label import compare_neighbors, label_review, printed_fields
 from .recognition import InvalidCapture, verify_frame
 
 
@@ -31,6 +33,7 @@ class WindowChecker:
         # Printed-only passes launch independent OCR processes. They must not
         # occupy the speech model while the next live audio window arrives.
         self._printed_slot = asyncio.Semaphore(1)
+        self._last_printed_label = None
 
     async def check_window(self, *, audio: bytes, start_frame: bytes, end_frame: bytes, interior_frames=(),
                            wait: bool = True, mixed_scene: bool = False):
@@ -49,13 +52,29 @@ class WindowChecker:
         if end_frame == start_frame:
             return None
         verify_frame(start_frame)
-        frames = (end_frame, start_frame)
-        labels = []
-        for frame in frames:
-            label = self.recognizer.read_label(frame)
-            if not has_printed_planty(label) and not CREAM_HINT.search(normalise(label)):
+        def possible_planty(label):
+            return has_printed_planty(label) or CREAM_HINT.search(normalise(label))
+
+        end_label = self.recognizer.read_label(end_frame)
+        printed = printed_fields(end_label)
+        if not printed and not possible_planty(end_label):
+            return None
+        if printed:
+            now = time.monotonic()
+            previous = self._last_printed_label
+            # Overlapping pairs share an actual image. Reuse its prior independent
+            # positive read for one second without retaining pixels or OCR text.
+            self._last_printed_label = (hashlib.sha256(end_frame).digest(), now)
+            confirmed = previous and now - previous[1] <= 1 and previous[0] == hashlib.sha256(start_frame).digest()
+            if not confirmed and not printed_fields(self.recognizer.read_label(start_frame)):
                 return None
-            labels.append(label)
+            return {**label_review(printed), "state": "match", "scope": "printed-label",
+                    "printedQuote": printed, "transcript": ""}
+        start_label = self.recognizer.read_label(start_frame)
+        if not possible_planty(start_label):
+            return None
+        labels = (end_label, start_label)
+        frames = (end_frame, start_frame)
         readings = [label + "\n" + self.recognizer.read_thai_text(frame) for label, frame in zip(labels, frames)]
         if not same_printed_claim(*readings):
             return None

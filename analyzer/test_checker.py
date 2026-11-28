@@ -2,12 +2,13 @@ import asyncio
 import io
 import threading
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 from PIL import Image
 
 from analyzer.checker import MAX_FRAME, WindowChecker
+from analyzer.evidence import SARA_RECORD
 from analyzer.recognition import InvalidCapture
 
 
@@ -36,6 +37,51 @@ class CheckerTests(unittest.IsolatedAsyncioTestCase):
                 recognizer.read_label.return_value = middle
                 finding = await checker.check_window(**self.window, interior_frames=[frame.getvalue()])
                 self.assertEqual(finding["state"], expected)
+
+    async def test_live_printed_label_requires_two_agreeing_observations(self):
+        frames = []
+        for color in ("white", "gray"):
+            image = io.BytesIO()
+            Image.new("RGB", (8, 8), color).save(image, "JPEG")
+            frames.append(image.getvalue())
+        recognizer = Mock()
+        checker = WindowChecker(recognizer)
+        label = "SaRa\nPARACETAMOL TABLETS 500 mg"
+        recognizer.read_label.return_value = label
+        finding = await checker.check_printed_claim(*frames)
+        self.assertEqual((finding["state"], finding["scope"], finding["printedQuote"]),
+                         ("match", "printed-label", label))
+        self.assertEqual(finding["source"], SARA_RECORD)
+        self.assertEqual(finding["transcript"], "")
+        for other in ["SaRa", label.replace("500", "250"), label + "\nIbuprofen"]:
+            recognizer.read_label.side_effect = [label, other]
+            self.assertIsNone(await checker.check_printed_claim(*frames))
+        recognizer.read_thai_text.assert_not_called()
+        recognizer.recognize.assert_not_called()
+
+    async def test_overlapping_pairs_reuse_only_a_recent_independent_positive_read(self):
+        frames = []
+        for color in ("white", "gray", "black"):
+            image = io.BytesIO()
+            Image.new("RGB", (8, 8), color).save(image, "JPEG")
+            frames.append(image.getvalue())
+        first, second, third = frames
+        recognizer = Mock()
+        checker = WindowChecker(recognizer)
+        label = "SaRa\nPARACETAMOL TABLETS 500 mg"
+        recognizer.read_label.side_effect = {first: "", second: label, third: label}.get
+        with patch("analyzer.checker.time") as now:
+            now.monotonic.return_value = 10
+            self.assertIsNone(await checker.check_printed_claim(first, second))
+            now.monotonic.return_value = 10.5
+            recognizer.read_label.reset_mock()
+            self.assertEqual((await checker.check_printed_claim(second, third))["state"], "match")
+            recognizer.read_label.assert_called_once_with(third)
+            now.monotonic.return_value = 12
+            recognizer.read_label.reset_mock()
+            self.assertEqual((await checker.check_printed_claim(third, second))["state"], "match")
+            self.assertEqual(recognizer.read_label.call_count, 2)
+            self.assertIsNone(await checker.check_printed_claim(second, second))
 
     async def test_media_and_service_failures_release_the_slot(self):
         recognizer = Mock()
