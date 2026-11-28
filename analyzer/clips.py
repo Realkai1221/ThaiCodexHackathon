@@ -9,7 +9,9 @@ from itertools import chain
 import av
 import numpy as np
 from anyio import create_task_group
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from typing import Annotated
+
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
@@ -51,12 +53,28 @@ def check_track_end(stream, decoded_end, kind):
     return declared_end
 
 
-def decode_audio(container, stream, origin, duration):
+def seek_near(container, stream, origin):
+    """Jump to the keyframe before a minute that starts later in a long video."""
+    container.seek(max(0, int((origin - 1) / stream.time_base)), stream=stream)
+
+
+def frames_until(container, stream, end):
+    for frame in container.decode(stream):
+        if frame.time is not None and frame.time > end:
+            return
+        yield frame
+
+
+def decode_audio(container, stream, origin, duration, seek=False, stop=False):
+    """Decode `duration` seconds from `origin`. `stop` ends before the end of a longer file."""
     audio = np.zeros(math.ceil(duration * SAMPLE_RATE), dtype=np.int16)
     resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
     cursor = 0
     has_samples = False
-    for decoded in chain(container.decode(stream), (None,)):
+    if seek:
+        seek_near(container, stream, origin)
+    frames = frames_until(container, stream, origin + duration + 1) if stop else container.decode(stream)
+    for decoded in chain(frames, (None,)):
         for frame in resampler.resample(decoded):
             values = frame.to_ndarray().ravel()
             start = cursor if frame.time is None else round((frame.time - origin) * SAMPLE_RATE)
@@ -68,7 +86,8 @@ def decode_audio(container, stream, origin, duration):
                 has_samples = True
     if not has_samples:
         raise InvalidCapture("The MP4 has no decodable audio samples.")
-    check_track_end(stream, origin + cursor / SAMPLE_RATE, "audio")
+    if not stop:
+        check_track_end(stream, origin + cursor / SAMPLE_RATE, "audio")
     return audio
 
 
@@ -84,13 +103,15 @@ def frame_jpeg(frame):
     return jpeg.getvalue()
 
 
-def decode_labels(container, stream, targets, origin):
+def decode_labels(container, stream, targets, origin, seek=False, stop=False):
     """Sample the frame displayed at each boundary in presentation time."""
     labels = {}
     target_index = 0
     previous = None
     previous_time = last_time = None
     frame_count = 0
+    if seek:
+        seek_near(container, stream, origin)
     for frame in container.decode(stream):
         if frame.time is None:
             continue
@@ -102,6 +123,8 @@ def decode_labels(container, stream, targets, origin):
             while target_index < len(targets) and targets[target_index] < time:
                 labels[targets[target_index]] = jpeg
                 target_index += 1
+            if stop and target_index == len(targets):
+                return labels  # The rest of a long video is outside this minute.
         previous_time = last_time
         previous, last_time = frame, time
         frame_count += 1
@@ -124,7 +147,10 @@ def decode_labels(container, stream, targets, origin):
     return labels
 
 
-def decode_clip(file):
+def decode_clip(file, start_ms=0):
+    """Decode up to a minute of the clip, from start_ms when the video is longer.
+
+    Returns the checked length, its windows, audio, frames and the actual start."""
     # Force the MP4 demuxer and keep external media references disabled.
     options = {"enable_drefs": "0"}
     if file.read(8)[4:] != b"ftyp":
@@ -136,26 +162,29 @@ def decode_clip(file):
                 raise InvalidCapture("Export the MP4 with a playable video track and try again.")
             if not container.streams.audio:
                 raise InvalidCapture("This MP4 has no audio track. Export it with sound and try again.")
-            if container.metadata.get("major_brand", "").strip() == "qt":
-                raise InvalidCapture("Export the clip as MP4 instead of QuickTime MOV.")
-            duration = (container.duration or 0) / av.time_base
-            duration_ms = round(duration * 1000)
-            if duration_ms < 1 or duration > MAX_DURATION_MS / 1000:
-                raise InvalidCapture("Use an MP4 with a duration of up to 60 seconds.")
-            origin = (container.start_time or 0) / av.time_base
-            samples = decode_audio(container, container.streams.audio[0], origin, duration)
+            total_ms = round((container.duration or 0) / av.time_base * 1000)
+            if total_ms < 1:
+                raise InvalidCapture("The MP4 does not report a playable duration. Export it again.")
+            # Longer videos are checked one minute at a time, from the chosen start.
+            start_ms = min(max(0, int(start_ms)), max(0, total_ms - MAX_DURATION_MS))
+            duration_ms = min(total_ms - start_ms, MAX_DURATION_MS)
+            part = {"seek": start_ms > 0, "stop": start_ms + duration_ms < total_ms}
+            duration = duration_ms / 1000
+            origin = (container.start_time or 0) / av.time_base + start_ms / 1000
+            samples = decode_audio(container, container.streams.audio[0], origin, duration, **part)
 
         segments = windows(duration_ms)
         targets = sorted({time for start, end in segments for time in label_times(start, end)})
         file.seek(0)
         with av.open(file, mode="r", format="mov", options=options) as container:
             video = container.streams.video[0]
+            video.thread_type = "AUTO"  # Multithreaded decoding: several times faster on long or large videos.
             if video.codec_context.width * video.codec_context.height > MAX_PIXELS:
                 raise InvalidCapture("Use video no larger than 4096 × 2304 pixels.")
-            labels = decode_labels(container, video, targets, origin)
+            labels = decode_labels(container, video, targets, origin, **part)
     except av.error.FFmpegError as exc:
         raise InvalidCapture("The MP4 could not be decoded. Try exporting it again.") from exc
-    return duration_ms, segments, samples, labels
+    return duration_ms, segments, samples, labels, start_ms
 
 
 def encode_window(samples):
@@ -213,26 +242,29 @@ async def cancel_on_disconnect(request, scope):
 
 
 @router.post(CLIP_PATH)
-async def analyze_upload(request: Request, video: UploadFile):
+async def analyze_upload(request: Request, video: UploadFile, start: Annotated[int, Form(ge=0)] = 0):
     if not video.size:
         raise HTTPException(422, "Choose a non-empty MP4 in the video field.")
     if video.size > MAX_CLIP_BYTES:
-        raise HTTPException(413, "Use an MP4 of up to 50 MiB.")
+        raise HTTPException(413, "Use an MP4 of up to 2 GiB.")
     try:
-        duration_ms, segments, samples, labels = await run_in_threadpool(decode_clip, video.file)
+        duration_ms, segments, samples, labels, offset_ms = await run_in_threadpool(decode_clip, video.file, start)
     except InvalidCapture as exc:
         raise HTTPException(422, str(exc)) from exc
 
     async with create_task_group() as tasks:
         tasks.start_soon(cancel_on_disconnect, request, tasks.cancel_scope)
-        response = await check_clip_windows(request.app.state.checker, duration_ms, segments, samples, labels)
+        response = await check_clip_windows(request.app.state.checker, duration_ms, segments, samples, labels,
+                                            offset_ms)
         tasks.cancel_scope.cancel()  # Stop listening once the report is ready.
         return response
     return Response(status_code=499)  # Client closed the request.
 
 
-async def check_clip_windows(checker, duration_ms, segments, samples, labels):
-    report = {"durationMs": duration_ms, "checkedWindows": 0, "totalWindows": len(segments), "findings": []}
+async def check_clip_windows(checker, duration_ms, segments, samples, labels, offset_ms=0):
+    # Times in the report are positions in the uploaded video, so replay works for any minute.
+    report = {"durationMs": duration_ms, "offsetMs": offset_ms, "checkedWindows": 0,
+              "totalWindows": len(segments), "findings": []}
     findings = report["findings"]
     headers = {"Cache-Control": "no-store"}
     for start, end in segments:
@@ -250,18 +282,18 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels):
             else:
                 logging.error("Clip window encoding failed (%s)", type(exc).__name__)
                 code, detail = 503, "The analyzer could not prepare audio for this passage. Try again."
-            report["error"] = {"startMs": start, "endMs": end, "detail": detail}
+            report["error"] = {"startMs": start + offset_ms, "endMs": end + offset_ms, "detail": detail}
             return JSONResponse(report, status_code=code, headers=headers)
 
         report["checkedWindows"] += 1
         if finding["state"] == "quiet":
             continue
-        if findings and start < findings[-1]["endMs"] and finding_key(finding) == finding_key(findings[-1]):
-            findings[-1]["endMs"] = end
+        if findings and start + offset_ms < findings[-1]["endMs"] and finding_key(finding) == finding_key(findings[-1]):
+            findings[-1]["endMs"] = end + offset_ms
             if finding.get("alertLot"):
                 findings[-1]["labelText"] = finding["labelText"]
         else:
-            findings.append({**finding, "startMs": start, "endMs": end})
+            findings.append({**finding, "startMs": start + offset_ms, "endMs": end + offset_ms})
     if not any(item["state"] == "match" and (item.get("source") or {}).get("url") == SARA_RECORD["url"]
                for item in findings):
         try:
@@ -270,9 +302,11 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels):
             # The spoken pass completed, but an unreadable frame or unavailable OCR
             # must not turn an incomplete visual check into an apparently full report.
             logging.error("Printed-label comparison unavailable (%s)", type(exc).__name__)
-            report["error"] = {"startMs": 0, "endMs": duration_ms, "detail": "Printed-label comparison unavailable. Try again."}
+            report["error"] = {"startMs": offset_ms, "endMs": offset_ms + duration_ms,
+                               "detail": "Printed-label comparison unavailable. Try again."}
             code = exc.status_code if isinstance(exc, HTTPException) else 503
             return JSONResponse(report, status_code=code, headers=headers)
         if comparison:
-            report["screenComparisons"] = [comparison]
+            report["screenComparisons"] = [{**comparison, "startMs": comparison["startMs"] + offset_ms,
+                                            "endMs": comparison["endMs"] + offset_ms}]
     return JSONResponse(report, headers=headers)

@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 
 CLIP_PATH = "/api/clips/analyze"
-MAX_CLIP_BYTES = 50 * 1024 * 1024
+MAX_CLIP_BYTES = 2 * 1024 * 1024 * 1024
 UPLOAD_DIR = Path(__file__).resolve().parent.parent / "web" / "upload"
 
 

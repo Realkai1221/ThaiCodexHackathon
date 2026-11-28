@@ -33,7 +33,7 @@ Teammates on macOS can check their analyzer installation with `python tests/chec
 
 ## Check an uploaded clip
 
-Start the analyzer from this checkout and open the [local upload page](http://127.0.0.1:8765/upload/). Choose an MP4 with video and audio, up to 60 seconds and 50 MiB, and press **ตรวจคลิป · Check clip**. Select a finding’s timestamp to replay the passage, or open its source to inspect the record. The page works with the Chrome extension switched off.
+Start the analyzer from this checkout and open the [local upload page](http://127.0.0.1:8765/upload/). Choose an MP4 with video and audio, up to 2 GB, and press **ตรวจคลิป · Check clip**. A video longer than a minute is checked one minute at a time, starting at the playhead, so move the playhead to where the seller starts talking. Finding times refer to the full video. Select a finding’s timestamp to replay the passage, or open its source to inspect the record. The page works with the Chrome extension switched off.
 
 **For the live demo, start with the original Thai advertisements.** The Planty Life promotion at 0:07–0:17 contains a joint-treatment claim covered by an official warning. The SARA commercial at 0:05–0:13.5 shows a printed ingredient and strength that the checker can compare with the medicine registry. In the second example the model leaves the spoken claims unresolved. The website offers the publisher’s player, the check recorded on 28 November 2026 and a link to the official evidence. [Run Planty Life](http://127.0.0.1:8765/upload/?case=planty-ad) · [Run SARA](http://127.0.0.1:8765/upload/?case=sara-ad) · [Source timings and measured results](web/upload/media/cases.md)
 

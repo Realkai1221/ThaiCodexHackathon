@@ -289,3 +289,32 @@ test("separate claim and printed-label reviews keep their own sources and langua
   printed.children[0].fire("click");
   assert.equal(app.element("preview").currentTime, 2);
 });
+
+test("a long, large video is checked one minute from the playhead and findings keep video time", async () => {
+  let form;
+  const app = loadUpload(async (url, options) => {
+    form = options.body;
+    return { ok: true, json: async () => ({ offsetMs: 90_000, durationMs: 60_000, checkedWindows: 15, totalWindows: 15,
+      findings: [{ startMs: 121_000, endMs: 127_500, state: "unknown", titleEn: "Unable to verify" }] }) };
+  });
+  const preview = app.element("preview");
+  preview.duration = 150;
+  preview.currentTime = 121;
+  const file = { name: "long-stream.mp4", type: "video/mp4", size: 1.8 * 1024 ** 3 };
+  app.element("video-file").files = [file];
+  app.element("video-file").fire("change");
+  preview.fire("loadedmetadata");
+  assert.equal(app.element("check").disabled, false);
+  assert.equal(app.element("error").hidden, true);
+  assert.match(app.element("status").textContent, /ตรวจ 1 นาที/);
+  await app.submit();
+  assert.equal(form.get("video"), file);
+  assert.equal(form.get("start"), "90000"); // the last full minute of a 2:30 video
+  assert.equal(app.element("results").hidden, false);
+  assert.equal(app.element("findings").children.length, 1);
+
+  const tooBig = loadUpload(async () => assert.fail("must not upload"));
+  tooBig.element("video-file").files = [{ name: "huge.mp4", type: "video/mp4", size: 3 * 1024 ** 3 }];
+  tooBig.element("video-file").fire("change");
+  assert.equal(tooBig.element("error").hidden, false);
+});

@@ -26,6 +26,9 @@ let request;
 let sampleLoad;
 let checkWhenReady = false;
 let playUntil;
+// Longer videos are checked one minute at a time, starting at the playhead.
+const MAX_BYTES = 2 * 1024 * 1024 * 1024;
+const MINUTE = 60;
 
 function renderMessages() {
   const messages = copy();
@@ -89,11 +92,11 @@ function resetSelection() {
 
 function previewFile(file, sampleId) {
   if (!file) return;
-  if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) {
+  if (!/^video\/(mp4|quicktime)$/.test(file.type) && !/\.(mp4|m4v|mov)$/i.test(file.name)) {
     showError("chooseMp4");
     return;
   }
-  if (!file.size || file.size > 50 * 1024 * 1024) {
+  if (!file.size || file.size > MAX_BYTES) {
     showError("fileSize");
     return;
   }
@@ -142,14 +145,14 @@ for (const id of samples) {
 
 video.addEventListener("loadedmetadata", () => {
   if (!selected || request || (video.currentSrc && video.currentSrc !== previewUrl)) return;
-  if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 60) {
+  if (!Number.isFinite(video.duration) || video.duration <= 0) {
     checkWhenReady = false;
     setStatus();
     showError("duration");
     return;
   }
   check.disabled = false;
-  setStatus("ready");
+  setStatus(video.duration > MINUTE ? "readyLong" : "ready");
   if (checkWhenReady) {
     checkWhenReady = false;
     return checkSelected();
@@ -342,7 +345,7 @@ function failureKey(reason) {
   if (/no (decodable )?audio/i.test(reason)) return "noAudio";
   if (/duration|60 seconds/i.test(reason)) return "duration";
   if (/busy|still being checked/i.test(reason)) return "busy";
-  if (/50 MiB|non-empty/i.test(reason)) return "fileSize";
+  if (/GiB|non-empty/i.test(reason)) return "fileSize";
   if (/4096/i.test(reason)) return "resolution";
   if (/not installed|recognition failed/i.test(reason)) return "unavailable";
   if (/MP4|video (track|frames)/i.test(reason)) return "unplayable";
@@ -355,11 +358,15 @@ async function checkSelected() {
   const started = performance.now();
   request = current;
   check.disabled = true;
-  setStatus("checking");
+  const long = video.duration > MINUTE;
+  const startMs = long ? Math.round(Math.max(0, Math.min(video.currentTime, video.duration - MINUTE)) * 1000) : 0;
+  if (long) setStatus("checkingPart", { from: timestamp(startMs), to: timestamp(startMs + MINUTE * 1000) });
+  else setStatus("checking");
   showError();
   clearFindings();
   const data = new FormData();
   data.append("video", selected);
+  data.append("start", String(startMs));
   try {
     const response = await fetch("/api/clips/analyze", { method: "POST", body: data, signal: current.signal });
     const payload = await response.json().catch(() => null);

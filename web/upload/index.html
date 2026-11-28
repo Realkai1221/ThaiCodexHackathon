@@ -55,9 +55,9 @@
         <form id="upload-form">
           <label class="file-picker" for="video-file">
             <span data-en="Choose an MP4 file">เลือกไฟล์ MP4</span>
-            <input id="video-file" name="video" type="file" accept="video/mp4,.mp4" aria-describedby="upload-limit" required>
+            <input id="video-file" name="video" type="file" accept="video/mp4,video/quicktime,.mp4,.m4v,.mov" aria-describedby="upload-limit" required>
           </label>
-          <p class="muted" id="upload-limit" data-en="Up to 60 seconds and 50 MiB">ไม่เกิน 60 วินาที และ 50 MiB</p>
+          <p class="muted" id="upload-limit" data-en="Up to 2 GB. Longer videos are checked one minute at a time from the playhead.">ไม่เกิน 2 GB วิดีโอที่ยาวกว่า 1 นาทีจะตรวจทีละ 1 นาทีนับจากตำแหน่งที่เล่น</p>
           <button id="check" type="submit" disabled data-en="Check clip">ตรวจคลิป</button>
         </form>
         <section class="samples ad-reviews" aria-labelledby="ads-heading">

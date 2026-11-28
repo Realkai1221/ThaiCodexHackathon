@@ -73,7 +73,7 @@ class ClipTests(unittest.TestCase):
                 patch("analyzer.clips.decode_audio", return_value=np.zeros(10 * SAMPLE_RATE)), \
                 patch("analyzer.clips.decode_labels") as video:
             opened.return_value.__enter__.return_value = container
-            duration, segments, _, _ = decode_clip(io.BytesIO(b"\x00\x00\x00\x0cftypisom"))
+            duration, segments, _, _, _ = decode_clip(io.BytesIO(b"\x00\x00\x00\x0cftypisom"))
         self.assertEqual(duration, 10_000)
         self.assertEqual(segments, [(0, 6500), (4000, 10_000), (8000, 10_000)])
         targets = video.call_args.args[2]
@@ -98,7 +98,7 @@ class ClipUploadTests(unittest.IsolatedAsyncioTestCase):
                                   receive=asyncio.Event().wait)
         segments = windows(10_000)
         labels = {time: str(time).encode() for start, end in segments for time in label_times(start, end)}
-        decoded = (10_000, segments, np.zeros(10 * SAMPLE_RATE), labels)
+        decoded = (10_000, segments, np.zeros(10 * SAMPLE_RATE), labels, 0)
         with io.BytesIO(b"mp4") as data, patch("analyzer.clips.decode_clip", return_value=decoded), \
                 patch("analyzer.clips.encode_window", return_value=b"opus") as encode:
             response = await analyze_upload(request, UploadFile(data, filename="clip.mp4", size=3))

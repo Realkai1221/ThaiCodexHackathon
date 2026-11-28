@@ -34,6 +34,18 @@ def write_mp4(path, video_seconds, audio_seconds, video_rate=2):
 
 
 class CoverageTests(unittest.TestCase):
+    def test_long_video_is_checked_one_minute_from_the_requested_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "stream.mp4"
+            write_mp4(path, video_seconds=75, audio_seconds=75)
+            for requested, offset in [(0, 0), (5_000, 5_000), (30_000, 15_000), (10 ** 9, 15_000)]:
+                with self.subTest(start=requested), path.open("rb") as movie:
+                    duration, segments, samples, labels, start = decode_clip(movie, requested)
+                self.assertEqual((duration, len(segments)), (60_000, 15))
+                self.assertAlmostEqual(start, offset, delta=50)  # AAC padding lengthens the file slightly.
+                self.assertEqual(len(samples), 60 * SAMPLE_RATE)
+                self.assertLess(max(labels), 60)
+
     def test_truncation_after_shorter_track_ends(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "download.mp4"
@@ -41,7 +53,7 @@ class CoverageTests(unittest.TestCase):
                 with self.subTest(track=track):
                     write_mp4(path, video_seconds, audio_seconds)
                     with path.open("rb") as complete:
-                        duration, _, _, _ = decode_clip(complete)
+                        duration, *_ = decode_clip(complete)
                     self.assertGreaterEqual(duration, 8000)
                     # Remove media at a packet boundary. The header still promises eight seconds.
                     with av.open(str(path)) as movie:
@@ -56,5 +68,5 @@ class CoverageTests(unittest.TestCase):
             path = Path(directory) / "still-label.mp4"
             write_mp4(path, video_seconds=4, audio_seconds=1, video_rate=Fraction(1, 4))
             with path.open("rb") as movie:
-                duration, _, _, _ = decode_clip(movie)
+                duration, *_ = decode_clip(movie)
             self.assertEqual(duration, 4000)
