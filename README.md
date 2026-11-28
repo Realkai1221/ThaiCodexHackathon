@@ -28,6 +28,8 @@ python -m http.server 8770 --bind 127.0.0.1 --directory /tmp/thai-checker-replay
 
 Open the [local test video](http://127.0.0.1:8770/claim.mp4) in desktop Chrome. Enable the extension on that tab, then play or replay the video. The visible card reads Planty Life. The Thai voice makes the arthritis claim at 5, 14 and 23 seconds, with pauses between readings. The file contains just the label and audio. The extension supplies any sign during playback. The upload developer can select this same MP4 and compare the returned state and official source.
 
+See the [Person 2 test results](tests/person2-verification.md) for measured warning timing, Thai read-aloud, product changes and observations from a public Thai shopping broadcast.
+
 ## Prerecorded player
 
 **[Play on GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Download the offline demo](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip)

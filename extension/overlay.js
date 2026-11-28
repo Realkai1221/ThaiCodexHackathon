@@ -32,7 +32,7 @@
       .wrap[data-kind="warning"] .strip { background:#ffebe6; color:#76251d; border-color:#97372c; }
       .wrap[data-kind="match"] .strip { background:#e1f4df; color:#175236; border-color:#327348; }
       .wrap[data-kind="unknown"] .strip { background:#fff1c4; color:#5c4006; border-color:#916a1a; }
-      .panel { width:344px; max-width:100%; margin:6px 0 0 auto; padding:14px; background:#fafaf6; color:#163c34; border:1px solid #9bad9d; border-radius:12px; box-shadow:0 5px 26px #10241e35; max-height:min(56vh,420px); overflow:auto; overflow-wrap:anywhere; }
+      .panel { width:344px; max-width:100%; margin:6px 0 0 auto; padding:14px; background:#fafaf6; color:#163c34; border:1px solid #9bad9d; border-radius:12px; box-shadow:0 5px 26px #10241e35; max-height:min(calc(100vh - 104px),420px); overflow:auto; overflow-wrap:anywhere; }
       p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.quote,.notice { font-size:13px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
       .source { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:14px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:6px; }
       .listen { margin-top:6px; min-height:44px; border:1px solid #9bad9d; border-radius:8px; background:#ecf2e4; padding:6px 10px; color:#163c34; font-weight:650; font-size:15px; }
