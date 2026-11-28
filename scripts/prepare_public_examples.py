@@ -28,5 +28,7 @@ if __name__ == "__main__":
         poster(clip, seconds, PUBLIC / f"{name}-ad.jpg")
         for path in (ROOT / f"tests/pre-demo/{name}-ad-report.json", ROOT / f"presentation/{name}-live-source.png"):
             copyfile(path, PUBLIC / path.name)
-    for path in (ROOT / "web/upload/language.js", ROOT / "presentation/planty-life-spoken-warning.mp4"):
+    for path in (ROOT / "web/upload/language.js", ROOT / "presentation/planty-life-spoken-warning.mp4",
+                 ROOT / "presentation/sara-live-rehearsal.mp4", ROOT / "presentation/vistra-tiktok-live.mp4",
+                 ROOT / "presentation/vistra-tiktok-live.png"):
         copyfile(path, PUBLIC / path.name)

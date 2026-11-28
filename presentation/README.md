@@ -12,6 +12,12 @@ On 28 November 2026 at 21:56 Bangkok time, VistraOfficial was promoting magnesiu
 
 [Download the TikTok LIVE recording (46 seconds)](vistra-tiktok-live.mp4?raw=true) · [Download the slide screenshot (PNG)](vistra-tiktok-live.png?raw=true)
 
+A second check of the same live channel started at 21:59 Bangkok time. During 65 seconds of playback, all 14 completed audio-window checks returned `quiet`. The on-screen control stayed at **กำลังตรวจสตรีม**. A separate transcription of a 20-second sample captured discussion of sleep and relaxation. The live checker gave no verdict on those claims.
+
+## SARA on YouTube
+
+The rehearsal recording shows the green label match and Thai FDA registration in the open panel. [Play the 16-second recording](sara-live-rehearsal.mp4?raw=true) · [Read the rehearsal results](rehearsal-2026-11-28.md)
+
 ## Set up the presentation laptop
 
 The demonstrated setup used macOS with Apple Vision, Python 3.12, Apple Command Line Tools and desktop Chrome 116 or newer. The stylized logo reader used in these runs relies on Apple Vision.
