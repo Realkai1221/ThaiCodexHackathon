@@ -1,4 +1,4 @@
-# เช็กก่อนซื้อ · Check before buying
+# ชัวร์ก่อน (SureKon)
 
 **Proposed direction for the TSIN × OpenAI Thailand hackathon · Health and Wellness · 28 November 2026**
 
@@ -88,7 +88,7 @@ After implementation, open `http://127.0.0.1:8765/upload` on the machine hosting
 
 ## Pitch, user and pain
 
-An older shopper hears a livestream seller say a cream can treat joint disease. The order button is on screen. With **เช็กก่อนซื้อ · Check before buying** enabled, a warning appears over the video while the seller is still talking. The shopper can tap it to hear why. The first alert should reach someone who would never think to ask for a check.
+An older shopper hears a livestream seller say a cream can treat joint disease. The order button is on screen. With **ชัวร์ก่อน (SureKon)** enabled, a warning appears over the video while the seller is still talking. The shopper can tap it to hear why. The first alert should reach someone who would never think to ask for a check.
 
 > Turn it on when you start watching. Our assistant listens to the seller’s Thai and reads the product label as it appears. If an official alert covers the claim, a warning comes up on the stream. When an official record confirms a detail, a check mark tells you exactly which detail matched.
 
