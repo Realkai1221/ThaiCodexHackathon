@@ -29,6 +29,8 @@ button:disabled { cursor: default; opacity: .65; }
 .finding-head { display: flex; align-items: baseline; gap: 8px; font-size: 17px; }
 #findingEnglish { display: block; margin-top: 3px; font-size: 13px; font-weight: 650; }
 #findingDetail { margin: 8px 0 0; }
+#findingDetailEn, #agentDetailEn { font-size:13px; margin:5px 0 0; }
+#latest[data-result="quiet"] { color:#293f4c; background:#eef3f6; }
 #source { display: inline-block; margin-top: 7px; }
 details { border-top: 1px solid #d7dacf; margin-top: 16px; padding-top: 10px; font-size: 13px; }
 summary { padding: 4px 0; color: #415a4e; cursor: pointer; font-weight: 650; }

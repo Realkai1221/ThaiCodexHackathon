@@ -92,7 +92,7 @@ An older shopper hears a livestream seller say a cream can treat joint disease. 
 
 > Turn it on when you start watching. Our assistant listens to the seller’s Thai and reads the product label as it appears. If an official alert covers the claim, a warning comes up on the stream. When an official record confirms a detail, a check mark tells you exactly which detail matched.
 
-Our first user is an older Thai speaker watching a health-product sale on a phone. The seller may say the crucial words aloud while showing the label for only a moment. Checking independently means remembering the name, leaving the stream, finding the record, and interpreting it. The question we want to answer is **“Does the official information support what I just heard?”** A video alone cannot establish a product’s ingredients, the authenticity of the item being shipped, or the seller’s intent.
+Our first user is an older Thai speaker watching a health-product sale on a phone. The seller may say the crucial words aloud while showing the label for only a moment. Checking independently means remembering the name, leaving the stream, finding the record, and interpreting it. The shopper’s question is **“Should I spend my money on what the seller just promised?”** Give them a purchasing action they can hear in Thai. If the product and lot match a counterfeit alert, tell them to avoid that lot. If an official warning contradicts the promised benefit, tell them to skip buying for that benefit. If the evidence is incomplete, ask them to wait and check with a pharmacist. When a label matches a registry entry, name the exact detail that matched. A video alone cannot establish a product’s ingredients, the authenticity of the item being shipped, or the seller’s intent.
 
 ## Why now
 

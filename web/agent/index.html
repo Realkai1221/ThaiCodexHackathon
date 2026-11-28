@@ -91,7 +91,7 @@ textarea { min-height:70px; resize:vertical; }
         <div class="links" id="links"></div>
       </div>
       <div class="steps"><h3><span>AI ทำอะไรไปบ้าง</span> · What the agent did</h3><ol id="steps"></ol>
-        <p class="foot">The model reads the image and searches. Fixed rules decide the sign. A red or green sign needs a reviewed record or an official page that this computer opened and found the product named on. A match confirms the registration details, not that a pack is genuine.</p></div>
+        <p class="foot">Reviewed records support product warnings and label matches. Newly found official pages are links to check with a pharmacist before buying. A label match alone cannot establish what is inside the pack or whether the advertised benefit is supported.</p></div>
     </section>
   </div>
   <p class="foot" style="margin:24px 0 40px">Prototype for the TSIN × OpenAI hackathon. Not medical advice. Thai FDA hotline 1556.</p>
@@ -148,7 +148,7 @@ textarea { min-height:70px; resize:vertical; }
     items.push([STEP_TEXT[1][1], [el("span", { text: by.records.record ? "Matched reviewed record “" + by.records.record + "” by " + by.records.matchedBy + "." : "No reviewed record for this product." })]]);
     const s = by.search;
     items.push([STEP_TEXT[2][1], s.skipped ? [el("span", { text:"Skipped: " + s.skipped })] : [
-      el("span", { text:"Finding: " + s.finding + (s.en ? " — " + s.en : "") }),
+      s.citations.length ? el("span", { text:"Official pages to review" }) : null,
       ...s.citations.map(c => el("span", { style:"display:block" }, el("a", { href:c.url, target:"_blank", rel:"noopener", text:c.title || c.url }), " ", el("span", { class:c.confirmed ? "ok" : "no", text:c.confirmed ? "✓ " + c.reason : "✗ " + c.reason }))),
       s.citations.length ? null : el("span", { style:"display:block", text:"No official page cited." }) ]]);
     items.push([STEP_TEXT[3][1], [el("span", { text:"Sign: " + by.decide.state + " · model " + (window.__model || "") })]]);

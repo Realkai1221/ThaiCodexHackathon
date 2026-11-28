@@ -39,18 +39,21 @@
     element("error").textContent = error || "";
     element("error").hidden = !error;
     if (error && /analy[sz]er|127\.0\.0\.1|service/i.test(error)) element("setup").open = true;
-    const marks = { warning: "⚠", match: "✓", unknown: "?" };
-    const mark = finding && marks[finding.state];
+    const marks = { quiet: "●", warning: "⚠", match: "✓", unknown: "?" };
+    const kind = finding?.state || (state.status === "monitoring" && !state.waiting ? "quiet" : null);
+    const mark = !otherTab && marks[kind];
     element("latest").hidden = !mark;
     if (mark) {
-      element("latest").dataset.result = finding.state;
+      const advice = checkBeforeBuyingCopy.buyingAdvice(finding);
+      element("latest").dataset.result = kind;
       element("findingMark").textContent = mark;
-      element("findingTitle").textContent = finding.titleTh;
-      element("findingEnglish").textContent = finding.titleEn;
-      element("findingDetail").textContent = finding.detailTh;
+      element("findingTitle").textContent = advice.th;
+      element("findingEnglish").textContent = advice.en;
+      element("findingDetail").textContent = [advice.detailTh, finding?.detailTh].filter(Boolean).join(" ");
+      element("findingDetailEn").textContent = [advice.detailEn, finding?.detailEn].filter(Boolean).join(" ");
     }
     const source = element("source");
-    const url = mark && checkBeforeBuyingCopy.sourceUrl(finding.source?.url);
+    const url = mark && checkBeforeBuyingCopy.sourceUrl(finding?.source?.url);
     source.hidden = !url;
     if (url) {
       source.href = url;

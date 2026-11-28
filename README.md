@@ -8,7 +8,9 @@ Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/
 
 ## Live Chrome extension
 
-For the Planty Life presentation, download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/youtube-presentation.zip), or check out `codex/youtube-presentation` in your clone. Open its root folder in a terminal.
+SureKon helps a shopper decide whether to buy for the benefit the seller promises. A matched counterfeit alert gives a reason to avoid the named lot. A warning about an advertised treatment gives a reason to skip buying for that purpose. When the evidence runs out, the viewer can pause the purchase and ask a pharmacist. A matching registration or label detail alone cannot establish what is inside the pack or whether the promised effect is supported. [Thai FDA guidance on advertised benefits](https://dis.fda.moph.go.th/detail-newsUpdate?id=1219) · [WHO guidance on falsified medicines](https://www.who.int/news-room/questions-and-answers/item/substandard-and-falsified-medical-products-scope-scale-and-harm)
+
+Download and extract the [shopper guidance build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/shopper-guidance.zip). It includes the extension, analyzer, and recordings. Open its root folder in a terminal.
 
 1. **Start the local analyzer.** Follow the [setup commands](analyzer/README.md) from the repository root and leave its terminal running. The first start downloads the speech model. Check that [analyzer health](http://127.0.0.1:8765/health) reports `ready`.
 2. **Load the extension in desktop Chrome 116 or newer.** Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder containing `manifest.json`.
@@ -74,10 +76,10 @@ The agent answers “Is this product what they say?” from a frame of the shopp
 
 1. **Look.** A GPT vision model copies what the frame shows: product name, registration or notification number, form and ingredients. It also lists the seller’s health claims, and code drops any quote that is not in the transcript.
 2. **Reviewed records.** The product is checked against the same Thai FDA alerts, registration record and supplement rule as the public checker.
-3. **Official search.** OpenAI web search looks only at `fda.moph.go.th`, `oryor.com` and `antifakenewscenter.com`. This computer then opens each cited page and keeps it only if the page itself names the product or shows its number.
-4. **Decide.** Fixed rules, not the model, choose the sign. A drug registration number gets a link to its Thai FDA record, which may only open from Thailand.
+3. **Official search.** OpenAI web search looks only at `fda.moph.go.th`, `oryor.com` and `antifakenewscenter.com`. The investigator opens the cited pages and checks whether they identify the item. Relevant links are available for the shopper or pharmacist to review.
+4. **Decide.** The investigator uses reviewed records for product warnings and matches. A newly found page is a lead to check before buying. A printed drug registration number also links to its Thai FDA record, which may only open from Thailand.
 
-A green sign confirms registration details, not that a particular pack is genuine. A video cannot show what is inside it.
+A match identifies the label details supported by the record. Authenticating a physical pack requires further evidence.
 
 ```sh
 export OPENAI_API_KEY=...          # keep it out of the repository

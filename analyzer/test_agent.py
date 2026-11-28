@@ -34,9 +34,31 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["record"], "planty-life")
         self.assertIn("skipped", r["steps"][2])
 
-    def test_alert_found_by_number(self):
-        r = run(seen(numbers=["10-1-26261-5-0252"]))
-        self.assertEqual((r["state"], r["record"], r["matchedBy"]), ("warning", "black-magic-plus", "number"))
+    def test_number_is_a_lead_until_the_product_is_identified(self):
+        for name, number, record in [
+            ("", "10-1-26261-5-0252", "black-magic-plus"),
+            ("Another product", "39-1-05865-5-0141", "ya-phi-bok"),
+            ("Unrelated tablets", "1A 821/43", "sara-500"),
+        ]:
+            with self.subTest(name=name, number=number):
+                r = run(seen(name, numbers=[number]))
+                self.assertEqual((r["state"], r["record"], r["matchedBy"]), ("unknown", record, "number only"))
+                self.assertTrue(r["sources"])
+        ambiguous = run(seen("SARA", numbers=["1A 821/43", "2A 99/60"],
+                             ingredients=[("Paracetamol", "500 mg")]))
+        self.assertEqual(ambiguous["state"], "unknown")
+        known = run(seen("Black Magic Plus", numbers=["10-1-26261-5-0252"]))
+        self.assertEqual((known["state"], known["record"]), ("warning", "black-magic-plus"))
+
+    def test_sara_record_does_not_verify_missing_fields_units_or_promised_effects(self):
+        for ingredients in [[], [("Other ingredient", "500 mg")], [("paracetamol", "500 mcg")],
+                            [("paracetamol", "500 mg/ml")]]:
+            with self.subTest(ingredients=ingredients):
+                r = run(seen("SARA", numbers=["1A 821/43"], ingredients=ingredients))
+                self.assertEqual(r["state"], "unknown")
+        r = run(seen("SARA", numbers=["1A 821/43"], ingredients=[("paracetamol", "500 mg")],
+                     claims=[("รักษาเบาหวาน", "treat")]), "รักษาเบาหวาน")
+        self.assertEqual(r["state"], "unknown")
 
     def test_registration_match_and_mismatch(self):
         ok = run(seen("SARA", form="tablet_or_capsule", sold_as="medicine", numbers=["1A 821/43"],
@@ -57,13 +79,51 @@ class Rules(unittest.TestCase):
         self.assertEqual(r["state"], "unknown")
         self.assertTrue(r["sources"][-1]["url"].startswith("https://ndi.fda.moph.go.th/drug_detail/index/?rcno=6000099&rctype=2A"))
 
-    def test_search_warning_needs_a_confirmed_official_page(self):
+    def test_unreviewed_official_page_is_a_source_to_check(self):
         cite = {"finding": "WARNING", "th": "อย. เตือน", "en": "FDA warned",
                 "citations": [{"url": "https://cemc.fda.moph.go.th/press-release/999", "title": "x"}]}
         confirmed = run(seen("Wonder Herb"), search=cite, page="ประกาศ อย. ผลิตภัณฑ์ Wonder Herb โฆษณาเกินจริง")
-        self.assertEqual(confirmed["state"], "warning")
+        self.assertEqual(confirmed["state"], "unknown")
+        self.assertEqual(confirmed["sources"][0]["url"], cite["citations"][0]["url"])
+        self.assertTrue(confirmed["steps"][2]["citations"][0]["confirmed"])
         unconfirmed = run(seen("Wonder Herb"), search=cite, page="ข่าวอื่นที่ไม่เกี่ยวข้อง")
-        self.assertNotEqual(unconfirmed["state"], "warning")
+        self.assertEqual(unconfirmed["state"], "unknown")
+        self.assertFalse(unconfirmed["steps"][2]["citations"][0]["confirmed"])
+
+    def test_search_leads_do_not_transfer_findings_between_products(self):
+        citation = {"url": "https://www.fda.moph.go.th/news/123", "title": "Official page"}
+        obs = seen("Magnesium Balance", brand="Health Co", numbers=["2A 99/60"])
+        for finding in ("REGISTERED", "WARNING"):
+            search = {"finding": finding, "th": "", "en": "", "citations": [citation]}
+            for page in ("Health Co Vitamin C registration 2A 99/60 subject to warning",
+                         "Health Co Magnesium Balanced registration 2A 99/60 subject to warning",
+                         "Health Co Magnesium Balance registration 2A 991/60 subject to warning",
+                         "Other brand Magnesium Balance registration 2A 99/60 subject to warning"):
+                with self.subTest(finding=finding, page=page):
+                    r = run(obs, search=search, page=page)
+                    self.assertEqual(r["state"], "unknown")
+                    self.assertFalse(r["steps"][2]["citations"][0]["confirmed"])
+        registration = {"finding": "REGISTERED", "th": "", "en": "The product cures disease.", "citations": [citation]}
+        r = run(obs, search=registration, page="Health Co Magnesium Balance registration 2A 99/60")
+        self.assertEqual(r["state"], "unknown")
+        self.assertTrue(r["steps"][2]["citations"][0]["confirmed"])
+        self.assertIn(citation["url"], [source["url"] for source in r["sources"]])
+        self.assertNotIn("cures", r["detailEn"])
+
+    def test_official_mentions_do_not_turn_into_product_verdicts(self):
+        observation = seen("Wonder Herb", brand="Well Co", numbers=["2A 99/60"])
+        citation = {"url": "https://www.fda.moph.go.th/news/123", "title": "Official notice"}
+        for finding, page in [
+            ("WARNING", "Well Co Wonder Herb 2A 99/60: No warning was issued. The recall applies to a different product."),
+            ("REGISTERED", "Well Co Wonder Herb 2A 99/60: Registration cancelled."),
+            ("REGISTERED", "Well Co Wonder Herb 2A 99/60: This pack is not registered."),
+        ]:
+            with self.subTest(page=page):
+                search = {"finding": finding, "th": "", "en": "Unsupported conclusion.", "citations": [citation]}
+                r = run(observation, search=search, page=page)
+                self.assertEqual(r["state"], "unknown")
+                self.assertIn(citation["url"], [source["url"] for source in r["sources"]])
+                self.assertNotIn("Unsupported conclusion", r["detailEn"])
 
     def test_invented_quotes_are_dropped(self):
         r = run(seen("Cream", form="cream_or_cosmetic", claims=[("รักษามะเร็ง", "treat")]), "ราคาเก้าสิบเก้าบาท")

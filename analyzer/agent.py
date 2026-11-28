@@ -2,8 +2,8 @@
 reviewed Thai records, search official Thai sites, and decide with fixed rules.
 
 The model reads the image and searches. It never decides the sign: every red or
-green result needs a reviewed record or an official page that code has fetched
-and confirmed names the product. Standard library only.
+green result needs a reviewed product record or advertising rule. Search results
+are links for the viewer to review. Standard library only.
 """
 
 import base64
@@ -33,19 +33,19 @@ SOURCES = {
 
 # Mirrors dist/data/records.js. Add a record to both files.
 RECORDS = [
-    {"id": "planty-life", "kind": "alert", "name": "Planty Life", "aliases": [r"planty\s*-?\s*life", r"แพลนตี้\s*ไลฟ์"],
+    {"id": "planty-life", "kind": "alert", "name": "Planty Life", "aliases": [r"planty\s*-?\s*life(?:\s+body cream)?", r"(?:ครีม\s*)?แพลนตี้\s*ไลฟ์"],
      "numbers": [], "source": SOURCES["planty"],
      "th": "อย. ระบุว่า Planty Life จดแจ้งเป็นครีมบำรุงผิว เตือนว่าคำโฆษณารักษาโรคข้อและกระดูกเกินจริง และยกเลิกใบรับจดแจ้งแล้ว",
      "en": "The Thai FDA found Planty Life was notified as a skin-care body cream, warned that its joint and bone treatment claims are exaggerated, and cancelled the notification."},
     {"id": "black-magic-plus", "kind": "alert", "name": "Black Magic Plus",
-     "aliases": [r"black\s*magic", r"แบล็ค\s*เมจิก", r"แบล็คเมจิก"], "numbers": ["1012626150252"], "source": SOURCES["black_magic"],
+     "aliases": [r"black\s*magic\s*plus", r"แบล็ค\s*เมจิก\s*พลัส"], "numbers": ["1012626150252"], "source": SOURCES["black_magic"],
      "th": "อย. พบว่าโฆษณาว่าทำให้ผิวขาวเป็นเท็จหรือหลอกลวง และเลขสารบบอาหาร 10-1-26261-5-0252 ถูกแจ้งยกเลิกแล้ว",
      "en": "The Thai FDA found the skin-whitening advertising false or deceptive; food number 10-1-26261-5-0252 has been cancelled."},
-    {"id": "ya-phi-bok", "kind": "alert", "name": "“Ya Phi Bok” capsules", "aliases": [r"ยาผีบอก", r"ya\s*phi\s*bok"],
+    {"id": "ya-phi-bok", "kind": "alert", "name": "“Ya Phi Bok” capsules", "aliases": [r"(?:แคปซูล\s*)?ยาผีบอก", r"ya\s*phi\s*bok(?:\s+capsules)?"],
      "numbers": ["3910586550141"], "source": SOURCES["ya_phi_bok"],
      "th": "อย. เตือนภัยแคปซูลที่อ้างว่ารักษาได้ครอบจักรวาลและขายให้ผู้สูงอายุ ฉลากใช้เลขผลิตภัณฑ์เสริมอาหาร 39-1-05865-5-0141 และอาจมีสเตียรอยด์",
      "en": "The Thai FDA warned about capsules sold to older people as a cure-all, labelled with supplement number 39-1-05865-5-0141; they may contain steroids."},
-    {"id": "sara-500", "kind": "registration", "name": "SARA", "aliases": [r"(?<![a-z0-9])sara(?![a-z0-9])", r"ซาร่า"],
+    {"id": "sara-500", "kind": "registration", "name": "SARA", "aliases": [r"sara(?:\s+paracetamol)?(?:\s+500\s*mg)?(?:\s+tablets?)?", r"ซาร่า(?:\s*500\s*(?:มก\.?|มิลลิกรัม))?"],
      "numbers": ["1A821/43"], "ingredient": "paracetamol", "strength_mg": 500, "source": SOURCES["sara"],
      "th": "ทะเบียนยา 1A 821/43 ระบุพาราเซตามอล 500 มิลลิกรัมต่อเม็ด",
      "en": "Registration 1A 821/43 lists paracetamol 500 mg per tablet."},
@@ -221,26 +221,48 @@ def search_official(observation, numbers, api_key, model):
 def fetch_page_text(url, timeout=12):
     call = request.Request(url, headers={"User-Agent": "Mozilla/5.0 (SureKon hackathon prototype)"})
     with request.urlopen(call, timeout=timeout) as response:
+        if not is_official(response.geturl()):
+            raise ValueError("The source redirected outside the official sites.")
         raw = response.read(2_000_000).decode("utf-8", "replace")
     raw = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", raw)
     return html.unescape(re.sub(r"<[^>]+>", " ", raw))
 
 
+def label_phrase(text):
+    """Match a printed phrase with flexible spaces and whole Latin words."""
+    words = normalise(text).strip().split()
+    return re.compile(r"(?<![a-z0-9])" + r"\s+".join(map(re.escape, words)) + r"(?![a-z0-9])")
+
+
 def confirm_citations(citations, observation, numbers, fetch=fetch_page_text):
-    """Keep only official pages whose own text names the product or shows its number."""
-    needles = [squash(x) for x in (observation["product_name"], observation["brand"]) if len(squash(x)) >= 3]
-    needles += [n["key"].replace("/", "") for n in numbers]
-    confirmed = []
-    for c in citations:
+    """A search hit is a lead. Attribute it only to a distinct product named on the official page."""
+    name, brand = observation["product_name"].strip(), observation["brand"].strip()
+    specific = len(squash(name)) >= 3 and squash(name) != squash(brand)
+    name_pattern = label_phrase(name) if specific else None
+    brand_pattern = label_phrase(brand) if brand else None
+    keys = {n["key"] for n in numbers}
+    checked = []
+    for citation in citations:
+        if not is_official(citation["url"]):
+            continue
         try:
-            page = squash(fetch(c["url"])).replace("-", "").replace("/", "")
-        except Exception:  # noqa: BLE001 - an unreachable page is simply unconfirmed
-            c = {**c, "confirmed": False, "reason": "page could not be opened from here"}
-        else:
-            hit = next((n for n in needles if n and n.replace("-", "").replace("/", "") in page), None)
-            c = {**c, "confirmed": bool(hit), "reason": "page names the product" if hit else "page does not name this product"}
-        confirmed.append(c)
-    return confirmed
+            page = normalise(fetch(citation["url"]))
+        except (OSError, ValueError):
+            checked.append({**citation, "confirmed": False, "reason": "page could not be opened from here"})
+            continue
+        found = False
+        matches = name_pattern.finditer(page) if name_pattern else ()
+        for match in matches:
+            nearby = page[max(0, match.start() - 160):match.end() + 160]
+            if brand_pattern and not brand_pattern.search(nearby):
+                continue
+            if keys and not keys.intersection(n["key"] for n in parse_numbers([nearby])):
+                continue
+            found = True
+            break
+        reason = "page mentions the observed identifiers" if found else "could not link this page to the specific product"
+        checked.append({**citation, "confirmed": found, "reason": reason})
+    return checked
 
 
 # ---------------------------------------------------------------- decision
@@ -254,14 +276,15 @@ def clean_observation(observation, transcript):
 
 
 def find_record(observation, numbers):
-    for n in numbers:
-        for r in RECORDS:
-            if n["key"].upper() in (x.upper() for x in r["numbers"]):
-                return r, "number"
-    text = normalise(" ".join([observation["product_name"], observation["brand"]]))
-    for r in RECORDS:
-        if any(re.search(a, text, re.IGNORECASE) for a in r["aliases"]):
-            return r, "name"
+    name = normalise(observation["product_name"]).strip()
+    keys = {n["key"] for n in numbers}
+    numbered = next((r for r in RECORDS if keys.intersection(r["numbers"])), None)
+    if numbered:
+        by_name = any(re.fullmatch(a, name) for a in numbered["aliases"])
+        return numbered, "number" if by_name else "number only"
+    for record in RECORDS:
+        if any(re.fullmatch(a, name) for a in record["aliases"]):
+            return record, "name"
     return None, None
 
 
@@ -278,23 +301,36 @@ def decide(observation, numbers, search):
         "state": state, "titleTh": th, "titleEn": en, "detailTh": detail_th, "detailEn": detail_en,
         "sources": sources + links, "record": record and record["id"], "matchedBy": by}
 
+    if record and len(numbers) > 1:
+        return result("unknown", "ตรวจเลขบนกล่องอีกครั้ง", "Check which number belongs to this pack",
+                      "พบหลายเลขในภาพ ขอให้ผู้ขายแสดงฉลากของสินค้าชิ้นเดียวให้ชัดก่อนซื้อ",
+                      "Several numbers are visible. Ask to see one product and its label before buying.",
+                      [record["source"]])
+    if by == "number only":
+        return result("unknown", "ตรวจชื่อสินค้าก่อนซื้อ", "Check the product name before buying",
+                      f"เลขบนฉลากตรงกับข้อมูลของ {record['name']} แต่ยังยืนยันชื่อสินค้าที่เห็นไม่ได้ ถามเภสัชกรก่อนซื้อ",
+                      f"The printed number appears in the record for {record['name']}. We could not link the item on screen to that product. Ask a pharmacist before buying.",
+                      [record["source"]])
     if record and record["kind"] == "alert":
         return result("warning", "มีคำเตือนจาก อย.", "Official warning", record["th"], record["en"], [record["source"]])
-    if search.get("finding") == "WARNING" and confirmed:
-        return result("warning", "พบคำเตือนบนเว็บไซต์ทางการ", "Official warning found",
-                      search["th"], search["en"], [{**c, "date": None} for c in confirmed])
     if record and record["kind"] == "registration":
-        stated = {squash(i["name"]): i["strength"] for i in observation["ingredients"]}
-        strength = next((v for k, v in stated.items() if record["ingredient"] in k or "พาราเซตามอล" in k), "")
-        mg = re.search(r"\d+(?:\.\d+)?", normalise(strength))
-        if mg and float(mg.group(0)) != record["strength_mg"]:
+        strength = next((i["strength"] for i in observation["ingredients"]
+                         if normalise(i["name"]).strip() in (record["ingredient"], "พาราเซตามอล")), "")
+        mg = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:mg\.?|มก\.?|มิลลิกรัม|milligrams?)"
+                          r"(?:\s*(?:per tablet|/\s*tablet|ต่อเม็ด|/\s*เม็ด))?\s*", normalise(strength))
+        if mg and float(mg.group(1)) != record["strength_mg"]:
             return result("mismatch", "ไม่ตรงกับทะเบียนยา", "Does not match the record",
-                          f"ฉลากหรือผู้ขายระบุ {strength} แต่{record['th']}",
+                          f"ฉลากระบุ {strength} แต่{record['th']}",
                           f"The label shows {strength}, but {record['en']}", [record["source"]])
         if by == "number":
-            return result("match", "เลขทะเบียนตรงกับบันทึกของ อย.", "Registration matches the record",
-                          record["th"] + " ยืนยันเฉพาะเลขทะเบียนและตัวยา ไม่ได้ยืนยันว่ากล่องนี้เป็นของแท้",
-                          record["en"] + " This confirms the number and ingredient only, not that this pack is genuine.",
+            if not mg or claims:
+                return result("unknown", "ตรวจคำโฆษณาก่อนซื้อ", "Check the claim before buying",
+                              f"ชื่อและเลขทะเบียนตรงกับ {record['name']} แต่ยังยืนยันสรรพคุณหรือความเหมาะสมกับคุณไม่ได้ ถามเภสัชกรก่อนซื้อ",
+                              f"The name and number match the {record['name']} record. The seller’s promises and the contents of this pack remain unverified.",
+                              [record["source"]])
+            return result("match", "ตัวยาและความแรงบนฉลากตรงทะเบียน", "Label ingredient and strength match",
+                          record["th"] + " ชื่อยา เลขทะเบียน ตัวยา และความแรงบนฉลากตรงกับทะเบียนนี้ ยังยืนยันของในกล่องไม่ได้",
+                          record["en"] + " This confirms the printed name, number, ingredient and strength match the record, not that this pack is genuine.",
                           [record["source"]])
     supplement_like = food or observation["sold_as"] in ("supplement", "food")
     if supplement_like and (claims & RULE_CLAIMS or (food and observation["sold_as"] == "medicine")):
@@ -304,10 +340,10 @@ def decide(observation, numbers, search):
                       why_th + " อย. ระบุว่าผลิตภัณฑ์เสริมอาหารห้ามอ้างว่ารักษา บำบัด หรือป้องกันโรค",
                       why_en + " The Thai FDA says supplements may not claim to treat, cure or prevent disease.",
                       [SOURCES["supplement_rule"]])
-    if search.get("finding") == "REGISTERED" and confirmed and drug:
-        return result("match", "พบทะเบียนบนเว็บไซต์ทางการ", "Registration found",
-                      search["th"] + " ยืนยันเฉพาะว่ามีทะเบียน ไม่ได้ยืนยันว่ากล่องนี้เป็นของแท้",
-                      search["en"] + " This confirms a registration exists, not that this pack is genuine.",
+    if confirmed:
+        return result("unknown", "ตรวจข้อมูลทางการก่อนซื้อ", "Review the official source before buying",
+                      "พบชื่อสินค้าบนเว็บไซต์ทางการ แต่ยังยืนยันสถานะและสรรพคุณที่ผู้ขายอ้างไม่ได้ ถามเภสัชกรก่อนซื้อ",
+                      "The official page mentions the product. Check which item, lot and claim it covers or ask a pharmacist before buying.",
                       [{**c, "date": None} for c in confirmed])
     if drug:
         return result("unknown", "ตรวจเลขทะเบียนกับ อย.", "Check this registration",
@@ -317,7 +353,7 @@ def decide(observation, numbers, search):
         return result("unknown", "ไม่เห็นเลข อย.", "No FDA number visible",
                       "ภาพนี้ไม่เห็นเลข อย. บนฉลาก ขอให้ผู้ขายแสดงเลข แล้วตรวจที่เว็บไซต์ อย. หรือ LINE @FDAThai ก่อนซื้อ",
                       "No FDA number is visible. Ask the seller to show it and check it on the FDA website or LINE @FDAThai before buying.", [])
-    if claims or numbers:
+    if claims or numbers or search.get("citations") or observation["sold_as"] in ("supplement", "medicine"):
         return result("unknown", "ยังยืนยันไม่ได้", "Unable to verify",
                       "ไม่พบบันทึกหรือประกาศทางการที่ครอบคลุมสินค้านี้ การไม่พบไม่ได้แปลว่าปลอดภัย",
                       "No reviewed record or official notice covers this product. Not finding one does not mean it is safe.", [])
@@ -343,7 +379,7 @@ def investigate(image_data_url, transcript="", label_hint="", api_key=None, mode
     record, by = find_record(observation, numbers)
     steps.append({"step": "records", "record": record and record["id"], "matchedBy": by})
     search = {"finding": "NONE", "th": "", "en": "", "citations": [], "skipped": "A reviewed record already covers this product."}
-    if not (record and record["kind"] == "alert"):
+    if not (record and record["kind"] == "alert" and by != "number only"):
         try:
             search = search_fn(observation, numbers, api_key, model)
             search["citations"] = confirm_citations(search["citations"], observation, numbers, fetch)

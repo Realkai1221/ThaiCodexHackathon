@@ -26,16 +26,16 @@
       .arrow { font:600 14px/1 system-ui,sans-serif; }
       .end { padding:0 10px; font-size:15px; line-height:1.25; border-left:1px solid currentColor; border-radius:0 12px 12px 0; }
       .end span { display:block; }
-      .wrap[data-kind="quiet"] .thai { font-size:14px; }
-      .wrap[data-kind="quiet"] .english { display:none; }
-      .wrap[data-kind="quiet"] .symbol { color:#d5f476; height:12px; flex-basis:8px; font-size:12px; }
+      .wrap[data-kind="quiet"] .strip { background:#293f4c; border-color:#526877; }
+      .wrap[data-kind="quiet"] .thai { font-size:16px; }
+      .wrap[data-kind="quiet"] .symbol { color:#d8e8f0; height:12px; flex-basis:8px; font-size:12px; }
       .wrap[data-kind="warning"] .strip { background:#ffebe6; color:#76251d; border-color:#97372c; }
       .wrap[data-kind="match"] .strip { background:#e1f4df; color:#175236; border-color:#327348; }
       .wrap[data-kind="unknown"] .strip { background:#fff1c4; color:#5c4006; border-color:#916a1a; }
       .panel { width:344px; max-width:100%; margin:6px 0 0 auto; padding:14px; background:#fafaf6; color:#163c34; border:1px solid #9bad9d; border-radius:12px; box-shadow:0 5px 26px #10241e35; max-height:min(calc(100vh - 104px),420px); overflow:auto; overflow-wrap:anywhere; }
       p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.quote,.notice { font-size:14px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
       .translation summary { display:none; font-size:14px; color:#124d3b; cursor:pointer; }
-      .source { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:14px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:6px; }
+      .source,.lookup { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:14px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:6px; }
       .listen { margin-top:6px; min-height:44px; border:1px solid #9bad9d; border-radius:8px; background:#ecf2e4; padding:6px 10px; color:#163c34; font-weight:650; font-size:15px; }
       @media (max-width:700px), (max-height:480px) {
         .panel { width:300px; padding:10px 12px; }
@@ -55,6 +55,7 @@
       </div>
       <div class="panel" id="cb-panel" hidden>
         <p class="body-th"></p><details class="translation"><summary lang="en">English explanation</summary><p class="body-en" lang="en"></p></details><p class="quote" hidden></p>
+        <a class="lookup" href="https://www.fda.moph.go.th/e-services/" target="_blank" rel="noopener noreferrer" hidden>ค้นผลิตภัณฑ์หรือใบอนุญาตโฆษณา · <span lang="en">Thai FDA lookup</span></a>
         <div class="actions"><a class="source" target="_blank" rel="noopener noreferrer" hidden></a>
         <button class="listen" hidden></button></div><p class="notice" role="status" hidden></p>
       </div>
@@ -69,7 +70,6 @@
   };
   let running = false;
   let sessionId = null;
-  let current = null;
   let findingKey = "";
   let principalVideo = null;
   let speechRun = null;
@@ -115,14 +115,14 @@
       finishSpeech(true);
       return;
     }
-    if (!current?.detailTh) return;
+    if (!running || ui("listen").hidden) return;
     const synth = window.speechSynthesis;
     const voice = synth?.getVoices().find(v => /^th(?:[-_]|$)/i.test(v.lang) && v.localService);
     if (!voice) {
       notice("อุปกรณ์นี้ไม่มีเสียงอ่านภาษาไทย · A local Thai voice is unavailable on this device.");
       return;
     }
-    const text = globalThis.checkBeforeBuyingCopy.speechText(current.detailTh);
+    const text = globalThis.checkBeforeBuyingCopy.speechText(ui("thai").textContent + " " + ui("body-th").textContent);
     const run = {};
     speechRun = run;
     notice("");
@@ -169,7 +169,6 @@
     running = false;
     sessionId = null;
     principalVideo = null;
-    current = null;
     findingKey = "";
     expand(false);
     host.remove();
@@ -186,7 +185,7 @@
       ui("sr").textContent = "การตรวจหยุดลง · Monitoring stopped";
       ui("body-th").textContent = "เปิดส่วนขยายเพื่อเริ่มตรวจอีกครั้ง";
       ui("body-en").textContent = state.message || "Open the toolbar to restart the checker.";
-      for (const name of ["quote", "source", "listen", "notice"]) ui(name).hidden = true;
+      for (const name of ["quote", "source", "lookup", "listen", "notice"]) ui(name).hidden = true;
       ui("source").removeAttribute("href");
       const end = ui("end");
       end.setAttribute("aria-label", "ปิด · Dismiss");
@@ -205,7 +204,8 @@
     const finding = state.finding;
     const kind = finding && Object.hasOwn(fallback, finding.state) ? finding.state : "quiet";
     const waiting = Boolean(state.waiting && kind === "quiet");
-    const key = JSON.stringify([kind, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, waiting]);
+    const advice = globalThis.checkBeforeBuyingCopy.buyingAdvice(finding);
+    const key = JSON.stringify([kind, advice.th, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, waiting]);
     const changed = key !== findingKey;
     if (changed) {
       finishSpeech(true);
@@ -213,18 +213,29 @@
       notice("");
       findingKey = key;
     }
-    current = kind === "quiet" ? null : finding;
+    const current = kind === "quiet" ? null : finding;
     const [symbol, title, english] = fallback[kind];
-    const thai = waiting ? "กำลังรอคิวตรวจ" : current?.titleTh || (state.status === "starting" ? "กำลังเริ่มตรวจ" : title);
-    const translation = waiting ? "Waiting for analyzer" : current?.titleEn || english;
+    const starting = state.status === "starting";
+    let thai = advice.th;
+    let translation = advice.en;
+    // Keep the matched ingredient and strength on the collapsed sign.
+    if (kind === "match") {
+      thai = (current.titleTh || title) + " · " + thai;
+      translation = (current.titleEn || english) + " · " + translation;
+    } else if (starting || waiting) {
+      thai = waiting ? "กำลังรอคิวตรวจ" : "กำลังเริ่มตรวจ";
+      translation = waiting ? "Waiting for analyzer" : "Starting checker";
+    }
     ui("wrap").dataset.kind = kind;
     ui("symbol").textContent = symbol;
     ui("thai").textContent = thai;
     ui("english").textContent = translation;
     ui("toggle").setAttribute("aria-label", thai + " · " + translation);
     if (changed) ui("sr").textContent = thai + " · " + translation;
-    ui("body-th").textContent = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจรุ่นการผลิตตามประกาศเตือนยาปลอมของ อย. คำโฆษณาของ Planty Life และข้อมูลฉลากยาซาร่า";
-    ui("body-en").textContent = waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks two Thai FDA counterfeit lot alerts, the Planty Life advertising alert and SARA’s registered label details.";
+    const reasonTh = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh;
+    const reasonEn = waiting ? "The analyzer is busy. It will check the next available segment." : current?.detailEn;
+    ui("body-th").textContent = [advice.detailTh, reasonTh].filter(Boolean).join(" ");
+    ui("body-en").textContent = [advice.detailEn, reasonEn].filter(Boolean).join(" ");
     const quote = current?.printedQuote || current?.transcript;
     ui("quote").hidden = !quote;
     ui("quote").textContent = quote ? "“" + quote + "”" : "";
@@ -237,7 +248,8 @@
       ui("source").removeAttribute("href");
       ui("source").textContent = "";
     }
-    ui("listen").hidden = !current?.detailTh;
+    ui("lookup").hidden = starting || waiting || !["unknown", "quiet"].includes(kind);
+    ui("listen").hidden = starting;
     if (!speechRun) ui("listen").textContent = "ฟังคำอธิบาย · Listen in Thai";
     schedulePosition();
   }

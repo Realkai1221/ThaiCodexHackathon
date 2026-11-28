@@ -50,3 +50,60 @@ test("Thai sources use local names and dates, and spoken units are expanded", ()
   assert.match(sourceLabel({ title: "FDA", titleTh: "อย.", date: "2025-06-30" }), /อย\..*30 มิถุนายน 2568/);
   assert.equal(speechText("พาราเซตามอล 500 มก. ต่อเม็ด"), "พาราเซตามอล ห้าร้อยมิลลิกรัม ต่อเม็ด");
 });
+
+test("buying advice follows the evidence and stays cautious for an unverified sale", () => {
+  const context = vm.createContext({ URL });
+  vm.runInContext(fs.readFileSync(path.join(extension, "copy.js"), "utf8"), context);
+  const { buyingAdvice } = context.checkBeforeBuyingCopy;
+
+  const lot = buyingAdvice({ state: "warning", alertLot: "L2511035" });
+  assert.match(lot.th, /อย่าซื้อ.*L2511035/);
+  assert.match(lot.en, /Do not buy lot L2511035/);
+  const printed = buyingAdvice({ state: "warning", scope: "printed-claim" });
+  assert.match(printed.en, /Do not buy for this advertised benefit/);
+  assert.equal(buyingAdvice({ state: "warning", scope: "spoken-claim" }).th, printed.th);
+  const legacy = { state: "warning", source: { url: "https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/" } };
+  assert.equal(buyingAdvice(legacy).th, printed.th);
+  assert.match(buyingAdvice({ state: "warning", sources: [] }).en, /Read the warning/);
+
+  const label = buyingAdvice({ state: "match", scope: "printed-label" });
+  assert.match(label.en, /claimed benefit/);
+  assert.match(label.detailEn, /pack and the promised benefit are still unverified/);
+  for (const state of ["unknown", "mismatch", "concern"]) {
+    assert.match(buyingAdvice({ state }).en, /Wait before buying/);
+  }
+  for (const finding of [null, { state: "quiet" }]) {
+    assert.match(buyingAdvice(finding).th, /ถ้าจะซื้อ/);
+    assert.match(buyingAdvice(finding).detailEn, /No health claim has been verified/);
+  }
+});
+
+test("the toolbar keeps buying advice on its monitored tab and leaves Stop available elsewhere", async () => {
+  const nodes = new Map();
+  function element(id) {
+    if (!nodes.has(id)) nodes.set(id, { dataset: {}, addEventListener() {}, removeAttribute() {} });
+    return nodes.get(id);
+  }
+  const capture = { active: true, status: "monitoring", tabId: 11, tabTitle: "Medicine seller",
+    finding: { state: "warning", alertLot: "A665200", detailTh: "รุ่นที่อยู่ในประกาศเตือน" } };
+  let receive;
+  const chrome = {
+    runtime: { onMessage: { addListener(handler) { receive = handler; } }, sendMessage: async () => capture },
+    commands: { getAll: async () => [] },
+    tabs: { query: async () => [{ id: 22, title: "A different seller", url: "https://example.com/other" }] }
+  };
+  const context = vm.createContext({ URL, chrome, document: { getElementById: element } });
+  for (const file of ["copy.js", "popup.js"]) vm.runInContext(fs.readFileSync(path.join(extension, file), "utf8"), context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element("latest").hidden, true);
+  assert.equal(element("source").hidden, true);
+  assert.match(element("tabName").textContent, /Medicine seller/);
+  assert.equal(element("actionEnglish").textContent, "Stop checking");
+  assert.equal(element("action").disabled, false);
+
+  receive({ type: "STATE_CHANGED", state: { ...capture, tabId: 22, tabTitle: "A different seller" } });
+  assert.equal(element("latest").hidden, false);
+  assert.match(element("findingEnglish").textContent, /Do not buy lot A665200/);
+  receive({ type: "STATE_CHANGED", state: { ...capture, tabId: 22, finding: null } });
+  assert.match(element("findingEnglish").textContent, /Wait for evidence/);
+});

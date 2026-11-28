@@ -12,11 +12,13 @@ On 28 November 2026 at 21:56 Bangkok time, VistraOfficial was promoting magnesiu
 
 [Download the TikTok LIVE recording (46 seconds)](vistra-tiktok-live.mp4?raw=true) · [Download the slide screenshot (PNG)](vistra-tiktok-live.png?raw=true)
 
+The recordings preserve the signs shown during those broadcasts. To demonstrate the newer buying advice, use the extension in this build. For Planty Life, the advice concerns buying the cream to treat a bone or joint condition. For an unverified offer, the viewer can hold off and ask a pharmacist about the promised benefit.
+
 ## Set up the presentation laptop
 
 The demonstrated setup used macOS with Apple Vision, Python 3.12, Apple Command Line Tools and desktop Chrome 116 or newer. The stylized logo reader used in these runs relies on Apple Vision.
 
-1. Download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip). Keep the extension and analyzer from the same download.
+1. Download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/shopper-guidance.zip). Keep the extension and analyzer from the same download.
 2. Open a terminal in the extracted folder containing `README.md`, `extension` and `analyzer`. If Apple Command Line Tools are missing, run `xcode-select --install` and finish the installer. Start the analyzer with these commands.
 
    ```sh

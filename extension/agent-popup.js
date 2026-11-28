@@ -19,10 +19,12 @@
     const state = running ? "running" : item.status === "error" ? "error" : r.state;
     box.dataset.result = state;
     $("agentMark").textContent = MARKS[state] || "?";
-    $("agentTitle").textContent = running ? "กำลังตรวจสอบ…" : item.status === "error" ? "ตรวจไม่สำเร็จ" : r.titleTh;
+    const advice = !running && item.status !== "error" ? checkBeforeBuyingCopy.buyingAdvice(r) : null;
+    $("agentTitle").textContent = running ? "กำลังตรวจสอบ…" : item.status === "error" ? "ตรวจไม่สำเร็จ" : advice.th;
     $("agentEnglish").textContent = running ? "Reading the label and searching official sites (10–30 s)"
-      : item.status === "error" ? item.error : r.titleEn;
-    $("agentDetail").textContent = running || item.status === "error" ? "" : r.detailTh;
+      : item.status === "error" ? item.error : advice.en;
+    $("agentDetail").textContent = advice ? [advice.detailTh, r.detailTh].filter(Boolean).join(" ") : "";
+    $("agentDetailEn").textContent = advice ? [advice.detailEn, r.detailEn].filter(Boolean).join(" ") : "";
     const look = r.steps?.find(s => s.step === "look");
     const seen = look ? [look.observation.product_name, ...look.numbers.map(n => n.text)].filter(Boolean).join(" · ") : "";
     $("agentSeen").textContent = seen ? "Read from the frame: " + seen : "";
