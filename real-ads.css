@@ -109,3 +109,8 @@ footer a { padding-block:6px; }
   .brand span { display:none; }
   .bar { gap:8px; }
 }
+
+.live-test { border-top:1px solid #527262; margin-top:18px; padding-top:12px; }
+.live-test summary { padding-block:9px; cursor:pointer; }
+.live-test p { margin:5px 0 12px; }
+.live-test video { max-width:760px; }
