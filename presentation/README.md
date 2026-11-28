@@ -19,7 +19,7 @@ The demonstrated setup used macOS with Apple Vision, Python 3.12, Apple Command 
    ```
 
 3. Leave the terminal running. The first launch downloads the Thai speech model (about 485 MB). Open the [analyzer status](http://127.0.0.1:8765/health) and look for `"status":"ready"`, `"ocr":"Apple Vision"` and `"printedClaims":true`. If port 8765 is already in use by an earlier copy, stop that analyzer in its terminal with Ctrl+C, then start this copy.
-4. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the extracted **extension** folder containing `manifest.json`. Pin **เช็กก่อนซื้อ · Check before buying** to the toolbar. If an older copy is enabled, switch it off before the demo.
+4. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the extracted **extension** folder containing `manifest.json`. Pin **ชัวร์ก่อน (SureKon)** to the toolbar. If an older copy is enabled, switch it off before the demo.
 
 ## Run the same check
 

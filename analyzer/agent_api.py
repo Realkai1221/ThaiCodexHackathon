@@ -23,7 +23,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "CheckBeforeBuyingAgent/1"
+    server_version = "SureKonAgent/1"
 
     def log_message(self, fmt, *args):  # keep images and transcripts out of the terminal
         if args and str(args[0]).startswith("POST"):

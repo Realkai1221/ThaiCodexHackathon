@@ -1,4 +1,4 @@
-# เช็กก่อนซื้อ · Check before buying
+# ชัวร์ก่อน (SureKon)
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
@@ -12,7 +12,7 @@ For the Planty Life presentation, download and extract the [presentation build](
 
 1. **Start the local analyzer.** Follow the [setup commands](analyzer/README.md) from the repository root and leave its terminal running. The first start downloads the speech model. Check that [analyzer health](http://127.0.0.1:8765/health) reports `ready`.
 2. **Load the extension in desktop Chrome 116 or newer.** Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder containing `manifest.json`.
-3. **Enable it on a stream.** Play a Thai-language stream in a regular website tab. Open **เช็กก่อนซื้อ · Check before buying** from the Chrome toolbar and select **Start checking this tab**. You can close the popup. The stream stays audible and a finding appears over the video when evidence is available.
+3. **Enable it on a stream.** Play a Thai-language stream in a regular website tab. Open **ชัวร์ก่อน (SureKon)** from the Chrome toolbar and select **Start checking this tab**. You can close the popup. The stream stays audible and a finding appears over the video when evidence is available.
 4. **Inspect or stop.** Open a sign for the explanation, the original source when available, and Thai read-aloud on systems with a locally installed Thai voice. Choose **Stop checking** to end capture. Navigating away or closing the selected tab also ends the session.
 
 **Keyboard access.** In Chrome, **Alt+Shift+K** focuses the sign in the monitored tab. Press **Enter** to inspect it and **Escape** to close the panel. **Alt+Shift+X** stops capture. On a Mac, use **Option** for Alt. The toolbar popup lists your actual bindings under **แป้นพิมพ์ลัด · Keyboard shortcuts** and links to Chrome’s shortcut settings.

@@ -46,7 +46,7 @@
       }
       .sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
     </style>
-    <aside class="wrap" data-kind="quiet" aria-label="เช็กก่อนซื้อ · Check before buying">
+    <aside class="wrap" data-kind="quiet" aria-label="ชัวร์ก่อน (SureKon)">
       <div class="strip">
         <button class="toggle" aria-expanded="false" aria-controls="cb-panel"><span class="symbol" aria-hidden="true"></span>
           <span class="labels"><span class="thai"></span><span class="english" lang="en"></span></span><span class="arrow" aria-hidden="true">⌄</span>

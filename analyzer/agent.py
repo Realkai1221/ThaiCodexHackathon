@@ -219,7 +219,7 @@ def search_official(observation, numbers, api_key, model):
 
 
 def fetch_page_text(url, timeout=12):
-    call = request.Request(url, headers={"User-Agent": "Mozilla/5.0 (check-before-buying hackathon prototype)"})
+    call = request.Request(url, headers={"User-Agent": "Mozilla/5.0 (SureKon hackathon prototype)"})
     with request.urlopen(call, timeout=timeout) as response:
         raw = response.read(2_000_000).decode("utf-8", "replace")
     raw = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", raw)
