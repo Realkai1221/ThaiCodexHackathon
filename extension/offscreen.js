@@ -36,9 +36,10 @@ function fail(s, message) {
   void notify(s, "CAPTURE_ERROR", { error: message });
 }
 
-function reset(s) {
+function reset(s, keepScene = false) {
   s.generation += 1;
-  s.previousFrame = null;
+  s.findingExpires = 0;
+  if (!keepScene) s.previousFrame = null;
   s.pending = null;
   s.request?.abort();
   for (const recorder of s.recorders) if (recorder.state !== "inactive") recorder.stop();
@@ -159,15 +160,23 @@ async function analyze(s, item) {
       method: "POST", body: data, signal: controller.signal, credentials: "omit", redirect: "error"
     });
     // A request aborted at a scene change can still be finishing on the local processor.
-    if (response.status === 429) return;
+    if (response.status === 429) {
+      if (!s.stopped && item.generation === s.generation && !controller.signal.aborted) {
+        s.findingExpires = 0;
+        await notify(s, "BUSY");
+      }
+      return;
+    }
     if (!response.ok) throw new Error("The local analyzer returned HTTP " + response.status + ".");
     const finding = await response.json();
     if (!["quiet", "unknown", "match", "warning"].includes(finding.state)) throw new Error("The analyzer returned an unreadable finding.");
     if (!s.stopped && item.generation === s.generation && !controller.signal.aborted &&
         await checkScene(s) && !s.stopped && item.generation === s.generation) {
       if (performance.now() - item.ended <= MAX_RESULT_AGE_MS) {
+        s.findingExpires = finding.state === "quiet" ? 0 : item.ended + MAX_RESULT_AGE_MS;
         await notify(s, "FINDING", { finding });
       } else {
+        s.findingExpires = 0;
         await notify(s, "CLEAR");
       }
     }
@@ -219,7 +228,12 @@ function recordWindow(s) {
 async function tick(s) {
   if (s.stopped) return;
   try {
-    if (!s.speaking && await checkScene(s) && !s.speaking) {
+    if (s.findingExpires && performance.now() >= s.findingExpires) {
+      s.findingExpires = 0;
+      await notify(s, "CLEAR");
+    }
+    // A product can switch while the assistant reads a finding aloud.
+    if (await checkScene(s) && !s.speaking) {
       if (!s.stopped && performance.now() >= s.nextWindow && s.recorders.size < 2) {
         recordWindow(s);
         s.nextWindow = performance.now() + STRIDE_MS;
@@ -264,7 +278,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   }
   if (message.type === "SPEAKING" && current && message.id === current.id) {
     current.speaking = message.active;
-    reset(current);
+    reset(current, true);
     reply({ generation: current.generation });
   }
 });

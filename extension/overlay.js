@@ -17,7 +17,7 @@
       button,a { font:inherit; cursor:pointer; }
       button:focus-visible,a:focus-visible { outline:3px solid #2863bf; outline-offset:3px; }
       .strip { display:flex; align-items:stretch; gap:0; width:fit-content; max-width:100%; margin-left:auto; border:1px solid #75877c; border-radius:13px; background:#183e35; color:white; box-shadow:0 3px 18px #10241e32; }
-      .toggle,.end { color:inherit; background:none; border:0; }
+      .toggle,.end { color:inherit; background:none; border:0; min-height:44px; min-width:44px; }
       .toggle { padding:8px 10px; display:flex; align-items:center; gap:9px; text-align:start; font-weight:700; border-radius:12px; }
       .symbol { display:grid; place-items:center; flex:0 0 22px; height:22px; line-height:1; font:800 17px/1 system-ui,sans-serif; }
       .labels { display:grid; }
@@ -34,8 +34,8 @@
       .wrap[data-kind="unknown"] .strip { background:#fff1c4; color:#5c4006; border-color:#916a1a; }
       .panel { width:344px; max-width:100%; margin:6px 0 0 auto; padding:14px; background:#fafaf6; color:#163c34; border:1px solid #9bad9d; border-radius:12px; box-shadow:0 5px 26px #10241e35; max-height:min(56vh,420px); overflow:auto; overflow-wrap:anywhere; }
       p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.quote,.notice { font-size:13px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
-      .source { display:block; width:fit-content; font-size:13px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:10px; }
-      .listen { margin-top:12px; border:1px solid #9bad9d; border-radius:8px; background:#ecf2e4; padding:6px 10px; color:#163c34; font-weight:650; font-size:14px; }
+      .source { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:14px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:6px; }
+      .listen { margin-top:6px; min-height:44px; border:1px solid #9bad9d; border-radius:8px; background:#ecf2e4; padding:6px 10px; color:#163c34; font-weight:650; font-size:15px; }
       .sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
     </style>
     <aside class="wrap" data-kind="quiet" aria-label="เช็กก่อนซื้อ · Check before buying">
@@ -193,7 +193,7 @@
     end.children[1].textContent = "Stop";
     const finding = state.finding;
     const kind = finding && Object.hasOwn(fallback, finding.state) ? finding.state : "quiet";
-    const key = JSON.stringify([kind, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status]);
+    const key = JSON.stringify([kind, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, Boolean(state.waiting)]);
     const changed = key !== findingKey;
     if (changed) {
       finishSpeech(true);
@@ -203,16 +203,16 @@
     }
     current = kind === "quiet" ? null : finding;
     const [symbol, title, english] = fallback[kind];
-    const thai = current?.titleTh || (state.status === "starting" ? "กำลังเริ่มตรวจ" : title);
-    const translation = current?.titleEn || english;
+    const thai = state.waiting ? "กำลังรอคิวตรวจ" : current?.titleTh || (state.status === "starting" ? "กำลังเริ่มตรวจ" : title);
+    const translation = state.waiting ? "Waiting for analyzer" : current?.titleEn || english;
     ui("wrap").dataset.kind = kind;
     ui("symbol").textContent = symbol;
     ui("thai").textContent = thai;
     ui("english").textContent = translation;
     ui("toggle").setAttribute("aria-label", thai + " · " + translation);
     if (changed) ui("sr").textContent = thai + " · " + translation;
-    ui("body-th").textContent = current?.detailTh || "รุ่นนี้ตรวจคำโฆษณาของ Planty Life และข้อมูลฉลากยา SARA";
-    ui("body-en").textContent = current?.detailEn || "This version checks the Planty Life advertising alert and SARA’s registered label details.";
+    ui("body-th").textContent = state.waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจคำโฆษณาของ Planty Life และข้อมูลฉลากยา SARA";
+    ui("body-en").textContent = state.waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks the Planty Life advertising alert and SARA’s registered label details.";
     ui("quote").hidden = !current?.transcript;
     ui("quote").textContent = current?.transcript ? "“" + current.transcript + "”" : "";
     const url = officialSource(current?.source?.url);

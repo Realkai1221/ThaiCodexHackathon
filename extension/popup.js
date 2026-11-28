@@ -35,7 +35,7 @@
     const supported = isSupportedTab(selectedTab?.url);
     const finding = running && state.finding;
     const labels = { idle: "Off", starting: "Starting…", monitoring: "On", error: "Unavailable" };
-    element("statusTag").textContent = labels[state.status] || (running ? "On" : "Off");
+    element("statusTag").textContent = state.waiting ? "Waiting" : labels[state.status] || (running ? "On" : "Off");
     element("statusTag").dataset.active = String(running);
     const title = running ? state.tabTitle || "Monitored tab" : selectedTab?.title || "";
     const otherTab = running && selectedTab && selectedTab.id !== state.tabId;

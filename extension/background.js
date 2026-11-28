@@ -121,14 +121,14 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const reset = await recorder("RESET", { id: current.id }).catch(() => null);
       return publish({ ...current, generation: reset?.generation ?? current.generation, finding: null });
     });
-  } else if (recording && ["FINDING", "CLEAR", "CAPTURE_ERROR"].includes(message.type)) {
+  } else if (recording && ["FINDING", "CLEAR", "BUSY", "CAPTURE_ERROR"].includes(message.type)) {
     result = serialize(async () => {
       const current = await state();
       if (!current.active || current.id !== message.id) return;
       if (message.type === "CAPTURE_ERROR") return finish(current, message.error);
       if (message.generation < (current.generation || 0)) return;
       const finding = message.type === "FINDING" && message.finding?.state !== "quiet" ? message.finding : null;
-      return publish({ ...current, generation: message.generation, finding });
+      return publish({ ...current, generation: message.generation, finding, waiting: message.type === "BUSY" });
     });
   } else return;
   result.then(value => reply(value ?? null), err => reply({ error: err.message }));

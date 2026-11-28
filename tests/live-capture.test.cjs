@@ -115,10 +115,38 @@ test("a busy analyzer and a late reply from the previous product leave capture r
   const busy = context.analyze(session, window());
   completeRequest({ status: 429, ok: false });
   await busy;
-  assert.deepEqual(findings, []);
+  assert.deepEqual(findings, ["BUSY"]);
 
   const fresh = context.analyze(session, window());
   completeRequest(warning);
   await fresh;
-  assert.deepEqual(findings, ["FINDING"]);
+  assert.deepEqual(findings, ["BUSY", "FINDING"]);
+});
+
+test("checking the scene continues during read-aloud, without recording speech", async () => {
+  let checked = false, recorded = false;
+  const context = loadRecorder({
+    getElementById: () => ({}), createElement: () => ({ getContext: () => ({}) })
+  }, {});
+  context.checkScene = async () => { checked = true; return true; };
+  context.recordWindow = () => { recorded = true; };
+  const session = { id: "test", speaking: true, recorders: new Set(), nextWindow: 0 };
+  await context.tick(session);
+  clearTimeout(session.tick);
+  assert.equal(checked, true);
+  assert.equal(recorded, false);
+});
+
+test("an old sign expires while a newer analysis is outstanding", async () => {
+  const notifications = [];
+  const context = loadRecorder({
+    getElementById: () => ({}), createElement: () => ({ getContext: () => ({}) })
+  }, { sendMessage: async message => { notifications.push(message.type); } });
+  context.checkScene = async () => false;
+  context.performance = { now: () => 21000 };
+  const session = { id: "test", findingExpires: 20000, request: new AbortController() };
+  await context.tick(session);
+  clearTimeout(session.tick);
+  assert.deepEqual(notifications, ["CLEAR"]);
+  assert.equal(session.findingExpires, 0);
 });
