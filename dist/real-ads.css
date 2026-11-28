@@ -22,8 +22,8 @@ header { background:var(--green); color:#f4f7ec; }
 .brand svg { width:30px; height:30px; fill:none; stroke:var(--lime); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .brand b { font-size:23px; }
 .brand span { color:var(--lime); font-size:15px; font-weight:700; }
-nav { display:flex; gap:24px; align-items:center; margin-left:auto; }
-nav a { text-decoration:none; font-size:15px; font-weight:600; padding-block:10px; }
+nav { display:flex; gap:18px; align-items:center; margin-left:auto; }
+nav a { text-decoration:none; font-size:15px; font-weight:600; padding-block:10px; white-space:nowrap; }
 nav a:hover { color:var(--lime); text-decoration:underline; }
 .language-switch { display:flex; border:1px solid #8ca694; border-radius:10px; padding:3px; }
 .language-switch button { border:0; border-radius:7px; min-height:36px; padding:3px 11px; background:transparent; color:inherit; font-size:15px; font-weight:650; }
@@ -83,10 +83,19 @@ blockquote { margin-top:6px; white-space:pre-line; font-size:17px; line-height:1
 footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px; border-top:1px solid var(--line); padding:18px 0 28px; font-size:14px; }
 footer div { display:flex; flex-wrap:wrap; gap:3px 20px; }
 footer a { padding-block:6px; }
+@media (min-height:560px) {
+  body > header { position:sticky; top:0; z-index:10; }
+  html { scroll-padding-top:calc(var(--header-height, 70px) + 12px); }
+  .skip { z-index:11; }
+}
+@media(max-width:1100px) {
+  .bar { flex-wrap:wrap; justify-content:space-between; padding-block:8px; gap:4px 16px; }
+  .bar nav { order:1; width:100%; margin:0; flex-wrap:wrap; gap:0 18px; }
+  .bar nav a { padding-block:6px; }
+  .bar .language-switch { margin-left:auto; }
+}
 @media(max-width:880px) {
   .shell { width:min(100% - 36px,1180px); }
-  .bar { gap:18px; }
-  nav { gap:14px; }
   .cards,.ext-cards { gap:14px; }
   .case-head,.evidence { padding-inline:14px; }
   .intro { padding:30px 0 25px; }
@@ -94,7 +103,6 @@ footer a { padding-block:6px; }
 @media(max-width:700px) {
   .shell { width:calc(100% - 28px); }
   .bar { min-height:59px; justify-content:space-between; }
-  nav { display:none; }
   .intro { grid-template-columns:1fr; gap:14px; }
   .intro-action { justify-items:start; display:flex; align-items:center; flex-wrap:wrap; gap:5px 16px; }
   .cards,.ext-cards { grid-template-columns:1fr; }
@@ -107,7 +115,7 @@ footer a { padding-block:6px; }
 @media(max-width:360px) {
   .brand b { font-size:19px; }
   .brand span { display:none; }
-  .bar { gap:8px; }
+  .bar { column-gap:8px; }
 }
 
 .live-test { border-top:1px solid #527262; margin-top:18px; padding-top:12px; }

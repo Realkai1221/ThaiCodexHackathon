@@ -90,7 +90,7 @@ Open the [local agent page](http://127.0.0.1:8767/agent/), paste a screenshot or
 
 ## Check a claim on the public site
 
-**[Check a claim](https://realkai1221.github.io/ThaiCodexHackathon/check.html)** works on any phone or laptop with no install. Type or say (Chrome, Edge or Safari) what the seller said and add the name or number on the label. The page returns the same signs as the extension: an official warning, a label match, a rule finding, or *unable to verify*. It shows how each result was decided and links the dated source. Matching runs in the browser against [reviewed records](dist/data/records.js): four product records from Thai FDA notices and one FDA rule that covers every food supplement. Link a case directly with `check.html?case=planty`, `sara`, `ya-phi-bok`, `black-magic`, `any-supplement`, `hidden` or `negated`. Run its checks with `node --test tests/claim-check.test.cjs`.
+**[Check a claim](https://realkai1221.github.io/ThaiCodexHackathon/#checker)** works on any phone or laptop with no install. Type or say (Chrome, Edge or Safari) what the seller said and add the name or number on the label. The page returns the same signs as the extension: an official warning, a label match, a rule finding, or *unable to verify*. It shows how each result was decided and links the dated source. Matching runs in the browser against [reviewed records](dist/data/records.js): four product records from Thai FDA notices and one FDA rule that covers every food supplement. Link a case directly with `?case=planty#checker`, `sara`, `ya-phi-bok`, `black-magic`, `any-supplement`, `hidden` or `negated`. Run its checks with `node --test tests/claim-check.test.cjs`.
 
 ## Run the interactive demo
 

@@ -1,6 +1,14 @@
 (() => {
   "use strict";
 
+  const header = document.querySelector("body > header");
+  function measureHeader() {
+    document.documentElement.style.setProperty("--header-height", header.offsetHeight + "px");
+  }
+  measureHeader();
+  if ("ResizeObserver" in window) new ResizeObserver(measureHeader).observe(header);
+  else window.addEventListener("resize", measureHeader);
+
   const videos = document.querySelectorAll("video");
   for (const video of videos) {
     video.addEventListener("play", () => {
