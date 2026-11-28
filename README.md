@@ -1,6 +1,23 @@
 # เช็กก่อนซื้อ · Check before buying
 
-A Thai-language shopping-stream demo for the TSIN × OpenAI hackathon. Play a 46-second sales reenactment and watch the evidence change as the seller moves from a cream to a medicine packet to an unidentified jar.
+A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
+
+## Live Chrome extension
+
+Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip), or use a local clone. Open its root folder in a terminal.
+
+1. **Start the local analyzer.** Follow the [setup commands](analyzer/README.md) from the repository root and leave its terminal running. The first start downloads the speech model. Check that [analyzer health](http://127.0.0.1:8765/health) reports `ready`.
+2. **Load the extension in desktop Chrome 116 or newer.** Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder containing `manifest.json`.
+3. **Enable it on a stream.** Play a Thai-language stream in a regular website tab. Open **เช็กก่อนซื้อ · Check before buying** from the Chrome toolbar and select **Start checking this tab**. You can close the popup. The stream stays audible and a finding appears over the video when evidence is available.
+4. **Inspect or stop.** Open a sign for the explanation, the original source when available, and Thai read-aloud on systems with a locally installed Thai voice. Choose **Stop checking** to end capture. Navigating away or closing the selected tab also ends the session.
+
+The browser captures short overlapping audio windows and visible frames. Speech recognition, OCR and matching run on your computer. The first evidence collection covers the Planty Life joint-treatment warning and SARA’s registered ingredient and strength. A confirmation applies only to those fields. Unclear audio, unreadable labels, fast cuts and claims outside this collection can lead to a missed or inconclusive check.
+
+Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab capture documentation](https://developer.chrome.com/docs/extensions/reference/api/tabCapture)
+
+Teammates on macOS can check their analyzer installation with `python tests/check-live-analyzer.py` in the activated environment. The [six-case check](tests/check-live-analyzer.py) generates Thai speech locally and sends it with product-card images through the same endpoint Chrome uses.
+
+## Prerecorded player
 
 **[Play on GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Download the offline demo](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip)
 
@@ -27,9 +44,9 @@ python3 -m http.server 8000 --directory dist
 
 Use the chapter buttons to rehearse a scene. Switch monitoring off during a finding to remove the sign while the video keeps playing.
 
-## How the prototype works
+## How the prerecorded player works
 
-The film is an AI-generated photographic reenactment with camera movement and synthetic Thai speech. Its transcript and visible label details are annotated in advance. As the video plays, the browser compares the observations available at the current playback time with two reviewed official records. The green sign covers only the named label fields. Automatic speech recognition, OCR and integration with third-party livestreams are proposed next steps in the [team brief](agent.md).
+The film is an AI-generated photographic reenactment with camera movement and synthetic Thai speech. Its transcript and visible label details are annotated in advance. As the video plays, this standalone player compares the annotations available at the current playback time with the reviewed records. The [team brief](agent.md) explains the product direction and pitch.
 
 The player lives in `dist/index.html`, `dist/styles.css` and `dist/player.js`. After changing cue times or evidence, run the playback checks with Node.js.
 

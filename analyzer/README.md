@@ -1,0 +1,34 @@
+# Local stream analyzer
+
+The Chrome extension sends a short recording of the selected tab with images from the beginning and end of the recording to this service on your computer. A Thai-tuned Whisper model transcribes the speech. Apple Vision or Tesseract reads the visible label at both ends. Each recording is checked independently against two dated Thai records.
+
+## Run from the repository root
+
+Use Python 3.11 or 3.12. On macOS, install Apple's Command Line Tools if needed (`xcode-select --install`). Linux users can install `tesseract-ocr` and `tesseract-ocr-eng` with their package manager. Thai OCR data (`tesseract-ocr-tha`) adds Thai-script recognition. Both reference labels use Latin lettering.
+
+```sh
+python3.12 -m venv analyzer/.venv
+source analyzer/.venv/bin/activate
+python -m pip install -r analyzer/requirements.txt
+python -m analyzer.server
+```
+
+The first launch downloads approximately 485 MB of public Thai-tuned model weights and a multilingual tokenizer. Later launches can reuse their cache. To use a predownloaded model, set `THAI_WHISPER_MODEL` to a faster-whisper model directory containing its weights, configuration, vocabulary and tokenizer. Installations and the initial download need internet access. Media inference runs locally, and the service keeps no capture archive or transcript history. [Thai model conversion](https://huggingface.co/Thaweewat/whisper-th-small-ct2) · [Original Thonburian Whisper model](https://huggingface.co/biodatlab/whisper-th-small-combined)
+
+The service listens on `127.0.0.1:8765`. Wait for Uvicorn's startup message. On Windows, use a Python version with faster-whisper wheels, activate the virtual environment with `analyzer\.venv\Scripts\activate`, and ensure Tesseract is on PATH.
+
+## Check the service
+
+```sh
+curl http://127.0.0.1:8765/health
+curl -F 'audio=@segment.webm;type=audio/webm' -F 'startFrame=@start.jpg;type=image/jpeg' -F 'frame=@end.jpg;type=image/jpeg' http://127.0.0.1:8765/analyze
+python -m unittest discover -s analyzer -v
+```
+
+The endpoint accepts one independently decodable WebM audio segment (up to 15 seconds / 6 MiB) and two JPEGs (up to 2 MiB each). It returns `quiet`, `warning`, `match` or `unknown` with Thai and English explanations, the observed transcript and ending frame text, and an applicable source. Silence and routine prices stay quiet. Recognition failures return a service error.
+
+A warning requires an unprompted transcription of an affirmative product treatment claim and a Planty Life label in both images. The source covers claims about joint or bone treatment. [Planty Life alert](https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/)
+
+A green sign requires a standalone reading of the SARA ingredient and strength, the name in both images, and a matching ingredient, strength and registration number on the ending label. A second speech pass can clarify an ingredient spelling only after unprompted speech already contains the matching amount and unit. It uses a small list of ingredient names and cannot trigger a warning. A match confirms only those two spoken details. [SARA registration record](https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz)
+
+The analyzer defers clips that end during speech to leave room for a trailing Thai negation. Overlapping captures give it another chance to hear the full sentence. Unclear speech, continuous background sound, obscured labels and product switches can delay or prevent a finding. For example, the tested Thai voice pronounced one joint-disease phrase as `โรคข้อ`, which Whisper transcribed as `รูปข้อ`; that wording produced an unverified result.

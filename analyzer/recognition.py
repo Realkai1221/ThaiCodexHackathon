@@ -1,0 +1,170 @@
+"""Offline speech and image recognition. Models persist; captured media does not."""
+
+import io
+import os
+import platform
+import re
+import shutil
+import subprocess
+import tempfile
+from difflib import SequenceMatcher
+from pathlib import Path
+
+import av
+import numpy as np
+from faster_whisper import WhisperModel
+from PIL import Image, UnidentifiedImageError
+
+from .evidence import AMOUNT_PREFIX, DOSE_CUE, HEALTH_CLAIM, LABEL_PREFIX, NEGATION, assess, normalise
+
+
+DEFAULT_MODEL = "Thaweewat/whisper-th-small-ct2"
+INGREDIENT_NAMES = "พาราเซตามอล ไอบูโพรเฟน วิตามิน"
+LABEL_END = re.compile(r"(?:\s*(?:ต่อ(?:หนึ่ง|1)?เม็ด|per tablet|ครับ|ค่ะ|คะ|นะ|จ้ะ|จ้า))*[ .!]*")
+COMPETING_INGREDIENT = re.compile(r"ไอบูโพรเฟน|แอสไพริน|วิตามิน|ibuprofen|aspirin|vitamin")
+HEARD_INGREDIENT = re.compile(LABEL_PREFIX + r"([ก-๙]{5,18}?)" + AMOUNT_PREFIX)
+THAI_SOUND_ALIKES = str.maketrans({"ภ": "พ", "ศ": "ซ", "ษ": "ซ", "ส": "ซ", "ณ": "น", "ฬ": "ล"})
+
+
+def resembles_ingredient(before_dose):
+    # Require a similar independently heard word in the ingredient position
+    # before a prompted pass can supply its spelling.
+    heard = HEARD_INGREDIENT.fullmatch(re.sub(r"\s+", "", before_dose))
+    if not heard:
+        return False
+    similar = SequenceMatcher(None, heard.group(1).translate(THAI_SOUND_ALIKES), "พาราเซตามอล")
+    return similar.ratio() >= 0.67
+
+
+def clean_transcript(text):
+    # Whisper can loop on short fragments, even with a high average probability.
+    compact = re.sub(r"[\s.,!?]+", "", text)
+    return "" if re.search(r"(.{4,}?)\1\1", compact) else text
+
+
+def ends_during_speech(samples):
+    # A Thai negation can come after the treatment or strength. Defer active
+    # boundaries to a later overlapping window with a pause after the claim.
+    block = 320  # 20 ms at 16 kHz
+    if len(samples) < block * 6:
+        return True
+    blocks = samples[-(len(samples) // block * block):].reshape(-1, block)
+    levels = np.sqrt(np.mean(blocks ** 2, axis=1))
+    return bool(np.max(levels[-6:]) > max(0.003, np.max(levels) * 0.05))
+
+
+class InvalidCapture(ValueError):
+    pass
+
+
+def speech_samples(blob):
+    """Decode a short WebM/Opus recording to bounded mono 16 kHz float audio."""
+    pieces = []
+    count = 0
+    try:
+        with av.open(io.BytesIO(blob), format="webm") as container:
+            if not container.streams.audio:
+                raise InvalidCapture("The WebM recording has no audio track.")
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+            for frame in container.decode(container.streams.audio[0]):
+                for output in resampler.resample(frame):
+                    count += output.samples
+                    if count > 16000 * 15:
+                        raise InvalidCapture("Audio segments must be at most 15 seconds.")
+                    pieces.append(output.to_ndarray().ravel())
+            for output in resampler.resample(None):
+                pieces.append(output.to_ndarray().ravel())
+    except av.error.FFmpegError as exc:
+        raise InvalidCapture("Send an independently decodable WebM audio segment.") from exc
+    if not pieces:
+        raise InvalidCapture("The capture contains no audio samples.")
+    return np.concatenate(pieces).astype(np.float32) / 32768.0
+
+
+def verify_frame(jpeg):
+    try:
+        with Image.open(io.BytesIO(jpeg)) as frame:
+            if frame.format != "JPEG" or frame.width * frame.height > 4096 * 2304:
+                raise InvalidCapture("Send a JPEG frame of at most 4096 × 2304 pixels.")
+            frame.verify()
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
+        raise InvalidCapture("The captured JPEG is invalid.") from exc
+
+
+class LocalRecognizer:
+    def __init__(self):
+        self.work = tempfile.TemporaryDirectory(prefix="stream-check-ocr-")
+        self.ocr_name, self.ocr_command = self.prepare_ocr()
+        self.model_name = os.environ.get("THAI_WHISPER_MODEL", DEFAULT_MODEL)
+        self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8")
+
+    def prepare_ocr(self):
+        if platform.system() == "Darwin" and shutil.which("clang"):
+            binary = Path(self.work.name) / "read-frame"
+            try:
+                developer = Path(subprocess.check_output(["xcode-select", "-p"], text=True).strip())
+                sdk_roots = [developer / "SDKs/MacOSX.sdk",
+                             developer / "Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"]
+                sdk = next((root for root in sdk_roots if root.is_dir()), None)
+                subprocess.run([
+                    "clang", *(["-isysroot", str(sdk)] if sdk else []),
+                    "-fobjc-arc", str(Path(__file__).with_name("recognize.m")),
+                    "-framework", "Foundation", "-framework", "Vision", "-o", str(binary),
+                ], check=True, timeout=180)
+                return "Apple Vision", [str(binary)]
+            except (OSError, subprocess.SubprocessError):
+                if not shutil.which("tesseract"):
+                    raise RuntimeError("Install Xcode Command Line Tools or Tesseract with English language data.")
+        executable = shutil.which("tesseract")
+        if not executable:
+            raise RuntimeError("Install Tesseract with English language data (Thai optional).")
+        result = subprocess.run([executable, "--list-langs"], capture_output=True, text=True, check=True)
+        languages = result.stdout.split()
+        if "eng" not in languages:
+            raise RuntimeError("Tesseract needs its English language data to read the two recorded brand names.")
+        lang = "eng+tha" if "tha" in languages else "eng"
+        return f"Tesseract ({lang})", [executable, "stdin", "stdout", "-l", lang, "--psm", "11"]
+
+    def read_label(self, jpeg):
+        result = subprocess.run(
+            self.ocr_command, input=jpeg, capture_output=True, timeout=20, check=True,
+        )
+        return result.stdout.decode("utf-8", errors="replace").strip()[:3000]
+
+    def transcribe(self, samples, vocabulary=None):
+        segments, _ = self.model.transcribe(
+            samples, language="th", beam_size=3, temperature=0.0, initial_prompt=vocabulary,
+            condition_on_previous_text=False, vad_filter=True,
+            vad_parameters={"min_silence_duration_ms": 300},
+        )
+        segments = list(segments)
+        # Dropping a low-quality segment could erase a preceding or trailing negation.
+        if any(s.avg_logprob < -1.0 or s.compression_ratio > 2.4 for s in segments):
+            return ""
+        return clean_transcript(" ".join(s.text.strip() for s in segments).strip()[:2000])
+
+    def recognize(self, audio, jpeg, start_jpeg):
+        verify_frame(jpeg)
+        verify_frame(start_jpeg)
+        samples = speech_samples(audio)
+        if np.sqrt(np.mean(samples ** 2)) < 0.0003 or ends_during_speech(samples):
+            return "", "", ""
+        heard = self.transcribe(samples)
+        if not heard:
+            return "", "", ""
+        label = self.read_label(jpeg)
+        start_label = label if start_jpeg == jpeg else self.read_label(start_jpeg)
+        speech = normalise(heard)
+        if NEGATION.search(speech):
+            return heard, label, start_label
+        # Only a clearly heard dose can trigger a vocabulary-assisted spelling
+        # check. Treatment warnings always use the unprompted transcription.
+        dose = DOSE_CUE.search(speech)
+        if (dose and LABEL_END.fullmatch(speech[dose.end():]) and resembles_ingredient(speech[:dose.start()])
+                and not HEALTH_CLAIM.search(speech)
+                and not COMPETING_INGREDIENT.search(speech)
+                and assess(heard, label, start_label)["state"] != "match"):
+            clarified = self.transcribe(samples, INGREDIENT_NAMES)
+            if assess(clarified, label, start_label)["state"] == "match":
+                heard = clarified
+        return heard, label, start_label

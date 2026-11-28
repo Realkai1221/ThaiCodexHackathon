@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>เช็กก่อนซื้อ · Check before buying</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img class="brand" src="icons/48.png" width="42" height="42" alt="">
+    <h1>เช็กก่อนซื้อ <span lang="en">Check before buying</span></h1>
+  </header>
+  <main>
+    <p id="tabName" class="tab-name" dir="auto"></p>
+    <div class="monitor-line">
+      <span>เฝ้าดูสตรีม <small lang="en">Stream monitor</small></span>
+      <strong id="statusTag" class="status" role="status" lang="en">Loading…</strong>
+    </div>
+    <p id="captureNote" class="consent">รุ่นนี้ตรวจคำโฆษณาของ Planty Life และข้อมูลฉลากยา SARA โดยใช้เสียงและภาพจากแท็บนี้บนเครื่องของคุณ
+      <span lang="en">This version uses this tab’s audio and video on your computer to check Planty Life claims and SARA label details.</span>
+    </p>
+    <div id="error" role="alert" hidden></div>
+    <button id="action" type="button" disabled>
+      <span id="actionThai">เริ่มตรวจแท็บนี้</span><span id="actionEnglish" lang="en">Start checking this tab</span>
+    </button>
+    <section id="latest" hidden aria-live="polite" aria-atomic="true">
+      <div class="finding-head"><b id="findingMark" aria-hidden="true"></b><strong id="findingTitle"></strong></div>
+      <span id="findingEnglish" lang="en"></span>
+      <p id="findingDetail"></p>
+      <a id="source" target="_blank" rel="noopener noreferrer" hidden></a>
+    </section>
+    <details id="setup">
+      <summary><span lang="en">Local analyzer setup</span></summary>
+      <p lang="en">Start the local analyzer before checking a stream.</p>
+      <a href="https://github.com/Realkai1221/ThaiCodexHackathon#live-chrome-extension" target="_blank" rel="noopener noreferrer" lang="en">Setup instructions ↗</a>
+      <a href="http://127.0.0.1:8765/health" target="_blank" rel="noopener noreferrer" lang="en">Check analyzer connection ↗</a>
+    </details>
+  </main>
+</body>
+</html>

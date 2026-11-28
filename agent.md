@@ -2,6 +2,8 @@
 
 **Proposed direction for the TSIN × OpenAI Thailand hackathon · Health and Wellness · 28 November 2026**
 
+**Build status.** The [desktop Chrome extension](extension/) now captures an explicitly selected tab. Its [local analyzer](analyzer/) transcribes Thai speech, reads the visible label, and compares these observations with the two reviewed records below. Follow the [team setup guide](README.md#live-chrome-extension) to try the live path. The standalone phone-sized player uses prepared cues for repeatable presentations. Mobile integration is a future direction.
+
 An older shopper hears a livestream seller say a cream can treat joint disease. The order button is on screen. With **เช็กก่อนซื้อ · Check before buying** enabled, a warning appears over the video while the seller is still talking. The shopper can tap it to hear why. The first alert should reach someone who would never think to ask for a check.
 
 ## Pitch, user and pain
@@ -18,7 +20,7 @@ Our first user is an older Thai speaker watching a health-product sale on a phon
 
 ## Where the viewer uses it
 
-- **Website livestreams.** The proposed browser extension monitors the streaming tab the viewer selects and places the sign inside the video view. Give the viewer a visible on/off control.
+- **Website livestreams.** In desktop Chrome, the viewer starts the extension from the streaming tab’s toolbar. Findings appear over the stream, with a Stop button on the sign and in the toolbar.
 - **Phone or streaming app.** The proposed mobile integration uses the same checker inside a supported player. A companion app could also let the viewer explicitly share a supported stream with it. Access to audio, video and an on-screen overlay needs to be tested on the first target platform before promising support for that app.
 - **Hackathon demo.** Build one phone-sized web player for a prerecorded Thai sales clip. Process the clip as it plays and use the same signs planned for the plugin. Label the footage as a recreation. Each result should come from the words and frames seen so far.
 
@@ -26,11 +28,11 @@ Our first user is an older Thai speaker watching a health-product sale on a phon
 
 The shopper enables monitoring once. Playback continues during each check. Tapping a sign opens the explanation or replays it in Thai.
 
-| Piece | Suggested implementation |
+| Piece | Current implementation |
 | --- | --- |
-| Player | Use React and TypeScript. Feed short, overlapping audio segments and timestamped frames from the playing video to the checker. Stop capture when monitoring is switched off. |
-| Claim and product extraction | Use Thai speech-to-text for completed phrases and vision/OCR for the label name and any visible registration number. Associate each claim with the product on screen at that moment. Send model requests through a small server-side endpoint. |
-| Evidence lookup | Keep reviewed alerts and registration records in a local JSON file. Store the product identifiers, claims or fields covered, finding, source date and URL. Match the specific claim or field. Give an applicable official warning priority over a routine label match. |
+| Stream capture | A Chrome extension written in JavaScript records overlapping 6.5-second audio windows and visible frames from the selected tab. The viewer can stop capture while playback continues. |
+| Claim and product extraction | A local Python service uses Thai-tuned Whisper for speech and Apple Vision or Tesseract for label text. The extension excludes its own sign from the images sent for reading. |
+| Evidence lookup | The [matching rules and dated sources](analyzer/evidence.py) cover one official advertising warning and one drug registration. The matcher uses both the spoken words and the on-screen product identity to decide which sign to show. |
 | Overlay | Keep one stable sign in the same place, clear of captions and the product label. Use a large symbol, high contrast and short Thai text. Keep details and **ฟังคำอธิบาย** (Listen) within one tap. Clear the sign on a product change, seek or stop. Discard late results from earlier segments and avoid repeating the same alert. |
 
 ### What the signs mean
