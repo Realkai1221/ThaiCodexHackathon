@@ -2,6 +2,8 @@
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
+**Presenting today?** Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/) plays a prepared scenario.
+
 ## Live Chrome extension
 
 Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip), or use a local clone. Open its root folder in a terminal.
@@ -15,7 +17,7 @@ Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCod
 
 The sign stays available through quiet audio and the end of Thai read-aloud, until a new finding replaces it, the product changes, the viewer seeks or stops, or 20 seconds elapse from the end of the last matching capture window. When the panel closes with focus on one of its controls, focus returns to the sign. The SARA check names the matched detail on the collapsed sign: **พาราเซตามอล 500 มก. ตรงทะเบียน**.
 
-The browser captures short overlapping audio windows and visible frames. Speech recognition, OCR and matching run on your computer. The first evidence collection covers the Planty Life joint-treatment warning and SARA’s registered ingredient and strength. A confirmation applies only to those fields. Unclear audio, unreadable labels, fast cuts and claims outside this collection can lead to a missed or inconclusive check.
+The browser captures short overlapping audio windows and visible frames. Speech recognition, OCR and matching run on your computer. The evidence collection covers two Thai FDA counterfeit lot alerts, the Planty Life joint-treatment warning and SARA’s registered ingredient and strength. A confirmation applies only to those fields. Unclear audio, unreadable labels, fast cuts and claims outside this collection can lead to a missed or inconclusive check.
 
 Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab capture documentation](https://developer.chrome.com/docs/extensions/reference/api/tabCapture)
 
@@ -24,6 +26,14 @@ Teammates on macOS can check their analyzer installation with `python tests/chec
 ## Check an uploaded clip
 
 Start the analyzer from this checkout and open the [local upload page](http://127.0.0.1:8765/upload/). Choose an MP4 with video and audio, up to 60 seconds and 50 MiB, and press **ตรวจคลิป · Check clip**. Select a finding’s timestamp to replay the passage, or open its source to inspect the record. The page works with the Chrome extension switched off.
+
+**For the live demo, start with the original Thai advertisements.** The Planty Life promotion at 0:07–0:17 contains a joint-treatment claim covered by an official warning. The SARA commercial at 0:05–0:13.5 shows a printed ingredient and strength that the checker can compare with the medicine registry. In the second example the model leaves the spoken claims unresolved. The website offers the publisher’s player, the check recorded on 28 November 2026 and a link to the official evidence. [Run Planty Life](http://127.0.0.1:8765/upload/?case=planty-ad) · [Run SARA](http://127.0.0.1:8765/upload/?case=sara-ad) · [Source timings and measured results](web/upload/media/cases.md)
+
+A fresh clone or repository ZIP includes the same two short excerpts used for these checks. Start the local analyzer and choose **Check Planty Life excerpt** or **Check SARA excerpt** to run the bundled MP4 through the upload checker. You can also select the files directly with the MP4 picker. The original YouTube players load when opened. [Planty Life excerpt](web/upload/media/planty-ad.mp4) · [SARA excerpt](web/upload/media/sara-ad.mp4)
+
+Choose [ALLERGIN SYRUP](http://127.0.0.1:8765/upload/?case=allergin) or [SIDEGRA 100 mg](http://127.0.0.1:8765/upload/?case=sidegra) to run a narrated case based on an actual Thai FDA counterfeit alert. Read the lot in the video, compare it with the detected frame text and open the official notice for photographs of the seized product. A warning identifies a product and lot listed in that alert. Physical examination or laboratory testing establishes authenticity. [ALLERGIN SYRUP L2511035](https://safetyalert.fda.moph.go.th/notification/allergin-syrup-l2511035) · [SIDEGRA 100 mg A665200](https://safetyalert.fda.moph.go.th/notification/sidegra-a665200)
+
+The **ไทย / English** switch changes the controls, findings and read-aloud language, including after a check. The evidence boxes retain the original speech transcript and detected label text. An installed voice in the chosen language enables read-aloud. **More examples** opens the staged Planty Life warning, SARA ingredient-and-strength match and obscured-label example. Every case and sample sends its MP4 through the regular upload endpoint.
 
 ### Use the same MP4 for Chrome and clip uploads
 

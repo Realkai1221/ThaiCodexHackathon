@@ -1,292 +1,147 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Check a clip · เช็กก่อนซื้อ</title>
-  <style>
-    :root { color-scheme: light; font: 1rem/1.55 system-ui, "Thonburi", sans-serif; color: #17362e; background: #edf2ee; }
-    * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    body { margin: 0; }
-    header { border-bottom: 1px solid #d1ddd4; background: #f9fcf9; }
-    .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-    .brand { display: flex; align-items: baseline; gap: .75rem; padding-block: .9rem; font-weight: 750; }
-    .brand span + span { color: #466257; font-size: .875rem; font-weight: 550; }
-    main { padding-block: clamp(1.7rem, 5vw, 3.5rem); }
-    h1, h2, h3, p { margin: 0; }
-    h1 { font-size: clamp(2.1rem, 5.5vw, 3.65rem); line-height: 1.04; letter-spacing: -.047em; }
-    h2 { font-size: 1.2rem; }
-    h3 { font-size: 1.05rem; }
-    .intro { margin-block: .75rem 1.5rem; color: #425c50; }
-    .workbench { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
-    .player, .panel, .finding { border-radius: 1rem; border: 1px solid #cbd9d0; overflow: hidden; }
-    .player { background: #122820; color: #e2ece6; }
-    .player h2 { padding: .85rem 1rem; border-bottom: 1px solid #385547; }
-    .screen { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #101b19; }
-    .screen p { padding: 1rem; color: #c0d5c9; text-align: center; }
-    video { display: block; width: 100%; height: 100%; max-height: 34rem; min-height: 0; object-fit: contain; }
-    .panel { background: #fbfdfb; padding: 1rem; }
-    form { display: grid; gap: .65rem; }
-    label { font-weight: 700; }
-    input, button { font: inherit; }
-    input[type="file"] { width: 100%; padding: .55rem; border: 1px solid #8aa497; border-radius: .55rem; color: #254236; }
-    input::file-selector-button { margin-inline-end: .55rem; padding: .35rem .55rem; border: 0; border-radius: .28rem; background: #dbe9dd; color: #193e2f; font: inherit; cursor: pointer; }
-    button { border: 1px solid #265944; border-radius: .55rem; background: #1e513d; color: #fff; padding: .65rem .95rem; font-weight: 700; cursor: pointer; }
-    button:hover { background: #2b664f; }
-    button:disabled { border-color: #adc2b5; background: #d5e1d9; color: #465d50; cursor: default; }
-    :focus-visible { outline: 3px solid #6a893a; outline-offset: 3px; }
-    .muted, #status { color: #425c50; font-size: .875rem; }
-    #status { margin-top: .7rem; min-height: 1.4em; }
-    #error { margin-top: .65rem; border-left: 3px solid #a24635; padding-left: .65rem; color: #8b291b; }
-    #results { margin-top: 1.75rem; }
-    #findings { display: grid; gap: .75rem; list-style: none; padding: 0; margin: .75rem 0 0; }
-    .finding { border-left: 4px solid #8d660e; background: #fffdf4; padding: .9rem 1rem; overflow-wrap: anywhere; }
-    .finding[data-state="warning"] { border-left-color: #a13e33; background: #fff8f5; }
-    .finding[data-state="match"] { border-left-color: #287352; background: #f7fdf8; }
-    .finding header { display: flex; flex-wrap: wrap; gap: .45rem 1rem; align-items: center; border: 0; background: transparent; margin-bottom: .45rem; }
-    .timestamp { padding: .2rem .55rem; border-color: #547568; background: #fff; color: #1e513d; font-size: .875rem; font-variant-numeric: tabular-nums; }
-    .timestamp:hover { background: #e6f1e7; }
-    .finding p + p { margin-top: .35rem; }
-    blockquote { border-left: 2px solid #8da197; margin: .65rem 0; padding-inline-start: .7rem; }
-    a { color: #1d5c45; text-underline-offset: .18em; }
-    @media (max-width: 48rem) { .workbench { grid-template-columns: 1fr; } .panel { grid-row: 1; } }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#123d35">
+  <title data-en="Check before buying · Check a sales clip">เช็กก่อนซื้อ · ตรวจคำโฆษณาในคลิป</title>
+  <link rel="stylesheet" href="./clip.css">
 </head>
 <body>
-  <header><div class="wrap brand"><span lang="th">เช็กก่อนซื้อ</span><span>Check before buying</span></div></header>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✓</span>
+        <span class="brand-name" data-en="Check before buying">เช็กก่อนซื้อ</span>
+      </div>
+      <p class="privacy" data-en="Processed on this device">ประมวลผลในเครื่อง</p>
+      <div class="language-switch" role="group" aria-label="เลือกภาษา" data-en-aria-label="Choose language">
+        <button type="button" lang="th" data-locale="th" aria-pressed="true">ไทย</button>
+        <button type="button" lang="en" data-locale="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </header>
   <main class="wrap">
-    <h1>Check a clip</h1>
-    <p class="intro">Check what the seller said and what the product label showed.</p>
+    <h1 data-en="Check a sales clip">ตรวจคำโฆษณาในคลิป</h1>
+    <p class="intro" data-en="Check the seller’s words and the visible product label against official Thai health records.">ฟังคำที่ผู้ขายพูด อ่านฉลากที่เห็น แล้วเทียบกับแหล่งข้อมูลทางการของไทย</p>
+
     <div class="workbench">
       <section class="player" aria-labelledby="preview-title">
-        <h2 id="preview-title">Preview</h2>
-        <div class="screen">
-          <p id="empty-preview">Your clip will appear here.</p>
-          <video id="preview" controls playsinline preload="metadata" hidden></video>
+        <div class="player-bar">
+          <h2 id="preview-title" data-en="Clip preview">คลิปที่ตรวจ</h2>
+          <p id="current-clip" dir="auto"></p>
         </div>
+        <div class="screen">
+          <div id="empty-preview" class="empty-preview">
+            <figure>
+              <img src="./media/preview.jpg" alt="ภาพจำลองผู้ขายถือครีมในไลฟ์" data-en-alt="Reenactment of a livestream seller holding a cream" width="720" height="1280">
+              <figcaption data-en="Reenactment">ภาพจำลอง</figcaption>
+            </figure>
+            <div class="empty-copy">
+              <p data-en="Choose a clip to preview the sales pitch.">เลือกคลิปเพื่อดูช่วงที่ต้องการตรวจ</p>
+            </div>
+          </div>
+          <video id="preview" controls playsinline preload="metadata" hidden aria-label="วิดีโอที่เลือก" data-en-aria-label="Selected clip"></video>
+        </div>
+        <a class="case-source" id="source-planty-ad" href="https://www.youtube.com/watch?v=k1E4TUoaJWg&amp;t=7s" target="_blank" rel="noopener noreferrer" hidden data-en="Original promotion · KÊNH REVIEW · 0:07–0:17 ↗">โฆษณาต้นฉบับ · KÊNH REVIEW · 0:07–0:17 ↗</a>
+        <a class="case-source" id="source-sara-ad" href="https://www.youtube.com/watch?v=lj_NlmjHyXw&amp;t=5s" target="_blank" rel="noopener noreferrer" hidden data-en="Original commercial · Pain Relief · 0:05–0:13.5 ↗">โฆษณาต้นฉบับ · Pain Relief · 0:05–0:13.5 ↗</a>
+        <a class="case-source" id="source-allergin" href="https://safetyalert.fda.moph.go.th/media.php?id=913260932862451712&amp;name=notice.pdf#page=8" target="_blank" rel="noopener noreferrer" hidden data-en="See the original ALLERGIN alert and photos ↗">ดูประกาศและภาพต้นฉบับของ อย. สำหรับยาแอลเลอร์จิน ↗</a>
+        <a class="case-source" id="source-sidegra" href="https://safetyalert.fda.moph.go.th/media.php?id=913260943562121216&amp;name=notice.pdf#page=4" target="_blank" rel="noopener noreferrer" hidden data-en="See the original SIDEGRA alert and photos ↗">ดูประกาศและภาพต้นฉบับของ อย. สำหรับยาซิเดกร้า ↗</a>
       </section>
-      <section class="panel" aria-label="Upload a clip">
+
+      <section class="panel" aria-labelledby="upload-heading">
+        <h2 id="upload-heading" data-en="Upload a clip">เลือกคลิปของคุณ</h2>
         <form id="upload-form">
-          <label for="video-file">Choose an MP4</label>
-          <input id="video-file" name="video" type="file" accept="video/mp4,.mp4" aria-describedby="upload-limit" required>
-          <p class="muted" id="upload-limit">Up to 60 seconds and 50 MiB. Clip analysis runs on this computer.</p>
-          <button id="check" type="submit" disabled><span lang="th">ตรวจคลิป</span> · Check clip</button>
+          <label class="file-picker" for="video-file">
+            <span data-en="Choose an MP4 file">เลือกไฟล์ MP4</span>
+            <input id="video-file" name="video" type="file" accept="video/mp4,.mp4" aria-describedby="upload-limit" required>
+          </label>
+          <p class="muted" id="upload-limit" data-en="Up to 60 seconds and 50 MiB">ไม่เกิน 60 วินาที และ 50 MiB</p>
+          <button id="check" type="submit" disabled data-en="Check clip">ตรวจคลิป</button>
         </form>
-        <p id="status" role="status"></p>
+        <section class="samples ad-reviews" aria-labelledby="ads-heading">
+          <h2 id="ads-heading" data-en="Check a real Thai advertisement">ลองตรวจโฆษณาจริงของไทย</h2>
+          <article class="ad-review" id="review-planty-ad" aria-labelledby="planty-ad-name">
+            <h3 id="planty-ad-name" data-en="Planty Life cream">ครีม Planty Life</h3>
+            <p class="ad-description" data-en="A promotional review on the KÊNH REVIEW channel makes a joint-pain treatment claim.">คลิปโปรโมตจากช่อง KÊNH REVIEW กล่าวอ้างว่าครีมบำบัดอาการปวดข้อได้</p>
+            <div class="ad-actions">
+              <button type="button" id="sample-planty-ad" data-en="Check Planty Life excerpt">ตรวจช่วงโฆษณา Planty Life</button>
+              <button class="embed-toggle" type="button" aria-expanded="false" aria-controls="planty-original" data-video-id="k1E4TUoaJWg" data-start="7" data-end="17">
+                <span data-en="Play YouTube excerpt here">เล่นคลิป YouTube ในหน้านี้</span>
+                <span data-en="Close YouTube player" hidden>ปิดวิดีโอ YouTube</span>
+              </button>
+              <a href="https://www.youtube.com/watch?v=k1E4TUoaJWg&amp;t=7s" target="_blank" rel="noopener noreferrer" data-en="Open on YouTube at 0:07 ↗">เปิดบน YouTube ที่ 0:07 ↗</a>
+            </div>
+            <div id="planty-original" class="ad-embed" hidden>
+              <p data-en="Video from YouTube · 0:07–0:17">วิดีโอจาก YouTube · 0:07–0:17</p>
+              <div class="embed-screen" role="group" aria-label="คลิปต้นฉบับ Planty Life บน YouTube" data-en-aria-label="Original Planty Life excerpt on YouTube"></div>
+            </div>
+            <details class="ad-comparison">
+              <summary data-en="Last check and official warning">ผลตรวจครั้งก่อนและประกาศเตือน</summary>
+              <p class="ad-run" data-en="Previous local check · 0:07–0:17 of the original, 3 of 3 windows checked. At 0:07–0:13.5, the checker linked the spoken Planty Life treatment claim to an official warning. The product on screen remained unverified.">ผลตรวจในเครื่องครั้งก่อน · 0:07–0:17 ของต้นฉบับ ระบบตรวจครบ 3 ช่วง ที่ 0:07–0:13.5 พบว่าคำกล่าวอ้างสรรพคุณของ Planty Life ขัดกับข้อมูลในประกาศเตือน ส่วนผลิตภัณฑ์ที่เห็นในภาพยังยืนยันไม่ได้</p>
+              <p data-en="Thailand’s Anti-Fake News Center published the Thai FDA’s findings on 24 November 2026. The FDA identified Planty Life as a body cream and found that its advertised bone and joint treatment claims were exaggerated.">เมื่อ 24 พฤศจิกายน 2569 ศูนย์ต่อต้านข่าวปลอมเผยผลตรวจของ อย. ว่า Planty Life เป็นครีมบำรุงผิว และคำโฆษณาบำบัดโรคกระดูกและข้อเป็นการกล่าวอ้างเกินจริง</p>
+              <a href="https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/" target="_blank" rel="noopener noreferrer" data-en="Read the official fact-check ↗">อ่านผลตรวจจากศูนย์ต่อต้านข่าวปลอม ↗</a>
+            </details>
+          </article>
+          <article class="ad-review" id="review-sara-ad" aria-labelledby="sara-ad-name">
+            <h3 id="sara-ad-name" data-en="SARA paracetamol">ซาร่า พาราเซตามอล</h3>
+            <p class="ad-description" data-en="At about 0:10, the silver SARA pack in this Thai commercial reads “PARACETAMOL TABLETS 500 mg”.">ประมาณ 0:10 ในโฆษณาภาษาไทย แผงยาสีเงินของซาร่ามีข้อความ “PARACETAMOL TABLETS 500 mg”</p>
+            <div class="ad-actions">
+              <button type="button" id="sample-sara-ad" data-en="Check SARA excerpt">ตรวจช่วงโฆษณาซาร่า</button>
+              <button class="embed-toggle" type="button" aria-expanded="false" aria-controls="sara-original" data-video-id="lj_NlmjHyXw" data-start="5" data-end="14">
+                <span data-en="Play YouTube excerpt here">เล่นคลิป YouTube ในหน้านี้</span>
+                <span data-en="Close YouTube player" hidden>ปิดวิดีโอ YouTube</span>
+              </button>
+              <a href="https://www.youtube.com/watch?v=lj_NlmjHyXw&amp;t=5s" target="_blank" rel="noopener noreferrer" data-en="Open on YouTube at 0:05 ↗">เปิดบน YouTube ที่ 0:05 ↗</a>
+            </div>
+            <div id="sara-original" class="ad-embed" hidden>
+              <p data-en="Video from YouTube · 0:05–0:14">วิดีโอจาก YouTube · 0:05–0:14</p>
+              <div class="embed-screen" role="group" aria-label="คลิปโฆษณาซาร่าต้นฉบับบน YouTube" data-en-aria-label="Original SARA commercial on YouTube"></div>
+            </div>
+            <details class="ad-comparison">
+              <summary data-en="Last check and official registration">ผลตรวจครั้งก่อนและทะเบียนยา</summary>
+              <p class="ad-run" data-en="Previous local check · 0:05.0–0:13.5 of the original, 3 of 3 windows checked. At 0:10.0 and 0:10.5, the checker read paracetamol 500 mg per tablet on the SARA pack and matched those printed details to the registry. It found no spoken claim it could verify.">ผลตรวจในเครื่องครั้งก่อน · 0:05.0–0:13.5 ของต้นฉบับ ระบบตรวจครบ 3 ช่วง ที่ 0:10.0 และ 0:10.5 อ่านฉลากซาร่าได้ว่ามีพาราเซตามอล 500 มิลลิกรัมต่อเม็ด ซึ่งตรงกับทะเบียนยา ส่วนคำกล่าวที่ได้ยินยังไม่มีข้อใดยืนยันได้</p>
+              <p data-en="Thai FDA registration 1A 821/43 lists paracetamol 500 mg per SARA tablet, as of 30 June 2025. This record can confirm the ingredient and strength.">ข้อมูลทะเบียนยา อย. ณ 30 มิถุนายน 2568 ระบุว่ายาซาร่า เลขทะเบียน 1A 821/43 มีพาราเซตามอล 500 มิลลิกรัมต่อเม็ด ทะเบียนนี้ใช้ยืนยันตัวยาและความแรงได้</p>
+              <a href="https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&amp;rctype=1A&amp;register=MUEgODIxLzQz" target="_blank" rel="noopener noreferrer" data-en="Open the Thai FDA registration ↗">เปิดทะเบียนยาของ อย. ↗</a>
+            </details>
+          </article>
+        </section>
+        <div class="samples" aria-labelledby="sample-heading">
+          <h2 id="sample-heading" data-en="Check a real Thai FDA alert">ลองตรวจจากประกาศเตือนยาปลอมของ อย.</h2>
+          <p class="muted" id="sample-note" data-en="Choose a case to check the product name and lot on screen against the Thai FDA’s notice. These narrated case clips run through the same checker as your upload.">เลือกกรณีศึกษาเพื่อตรวจชื่อยาและรุ่นการผลิตที่เห็นในคลิปกับประกาศของ อย. คลิปสรุปเหตุการณ์พร้อมเสียงบรรยายใช้ระบบตรวจเดียวกับไฟล์ที่คุณอัปโหลด</p>
+          <div class="sample-list" aria-describedby="sample-note">
+            <button id="sample-allergin" type="button" data-en="ALLERGIN SYRUP · L2511035">ยาแอลเลอร์จิน ชนิดน้ำเชื่อม · L2511035</button>
+            <button id="sample-sidegra" type="button" data-en="SIDEGRA 100 mg · A665200">ยาซิเดกร้า 100 มก. · A665200</button>
+          </div>
+          <details class="other-samples">
+            <summary data-en="More examples · staged sales clips">ตัวอย่างเพิ่มเติม · คลิปจำลองการขาย</summary>
+            <div class="sample-list">
+              <button id="sample-planty" type="button" data-en="Planty Life cream">ครีม Planty Life</button>
+              <button id="sample-sara" type="button" data-en="SARA medicine label">ฉลากยา SARA</button>
+              <button id="sample-covered" type="button" data-en="Hidden label">ฉลากถูกบัง</button>
+            </div>
+          </details>
+        </div>
+        <p id="status" role="status" aria-atomic="true"></p>
         <p id="error" role="alert" hidden></p>
       </section>
     </div>
+
     <section id="results" aria-labelledby="results-title" hidden>
-      <h2 id="results-title" tabindex="-1">Findings</h2>
-      <p id="no-findings" hidden>No checkable claim detected.</p>
+      <h2 id="results-title" tabindex="-1" data-en="Findings">ผลการตรวจ</h2>
+      <p id="no-findings" hidden data-en="No checkable claim detected in this clip.">ไม่พบคำกล่าวที่ระบบตรวจสอบได้ในคลิปนี้</p>
       <ol id="findings"></ol>
     </section>
+    <details class="scope">
+      <summary data-en="What can it check?">ระบบตรวจอะไรได้บ้าง</summary>
+      <p data-en="The checker compares visible product and lot details with two Thai FDA counterfeit alerts. It also checks the Planty Life advertising warning and SARA’s registered ingredient and strength. An individual package needs separate authentication.">ระบบเปรียบเทียบชื่อยาและรุ่นการผลิตบนฉลากกับประกาศเตือนยาปลอมของ อย. สองรายการ และตรวจคำโฆษณาครีม Planty Life กับข้อมูลตัวยาและความแรงในทะเบียนยาซาร่า การยืนยันว่าผลิตภัณฑ์แต่ละชิ้นเป็นของแท้ต้องตรวจเพิ่มเติม</p>
+    </details>
   </main>
-  <script>
-    "use strict";
-    const form = document.getElementById("upload-form");
-    const input = document.getElementById("video-file");
-    const video = document.getElementById("preview");
-    const emptyPreview = document.getElementById("empty-preview");
-    const check = document.getElementById("check");
-    const status = document.getElementById("status");
-    const error = document.getElementById("error");
-    const results = document.getElementById("results");
-    const resultsTitle = document.getElementById("results-title");
-    const findingsList = document.getElementById("findings");
-    const noFindings = document.getElementById("no-findings");
-    let selected;
-    let previewUrl;
-    let request;
-    let playUntil;
-
-    function showError(message) {
-      error.textContent = message;
-      error.hidden = !message;
-    }
-
-    function clearFindings() {
-      results.hidden = true;
-      findingsList.replaceChildren();
-    }
-
-    input.addEventListener("change", () => {
-      request?.abort();
-      request = undefined;
-      selected = undefined;
-      playUntil = undefined;
-      check.disabled = true;
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = undefined;
-      video.hidden = true;
-      emptyPreview.hidden = false;
-      status.textContent = "";
-      clearFindings();
-      showError("");
-
-      const file = input.files[0];
-      if (!file) return;
-      if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) {
-        showError("Choose an MP4 video.");
-        return;
-      }
-      if (!file.size || file.size > 50 * 1024 * 1024) {
-        showError("Choose a non-empty MP4 of up to 50 MiB.");
-        return;
-      }
-      selected = file;
-      previewUrl = URL.createObjectURL(file);
-      video.src = previewUrl;
-      video.hidden = false;
-      emptyPreview.hidden = true;
-      status.textContent = "Loading preview…";
-    });
-
-    video.addEventListener("loadedmetadata", () => {
-      if (!selected) return;
-      if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 60) {
-        status.textContent = "";
-        showError("Choose an MP4 with a duration of up to 60 seconds.");
-        return;
-      }
-      check.disabled = false;
-      status.textContent = "Ready to check.";
-    });
-
-    video.addEventListener("error", () => {
-      if (!selected || !video.error) return;
-      check.disabled = true;
-      status.textContent = "";
-      showError("This browser couldn't preview the clip. Try an MP4 with H.264 video and AAC audio.");
-    });
-
-    function timestamp(milliseconds) {
-      const tenths = Math.round(milliseconds / 100);
-      const minutes = String(Math.floor(tenths / 600)).padStart(2, "0");
-      const withinMinute = (tenths % 600 / 10).toFixed(1).padStart(4, "0");
-      return `${minutes}:${withinMinute}`;
-    }
-
-    function replay(start, end) {
-      playUntil = Math.min(video.duration, end);
-      video.currentTime = start;
-      video.scrollIntoView({ block: "nearest" });
-      video.play().catch(() => { status.textContent = "Press Play in the preview to replay the selected passage."; });
-    }
-
-    video.addEventListener("timeupdate", () => {
-      if (playUntil === undefined || video.currentTime < playUntil) return;
-      video.pause();
-      playUntil = undefined;
-    });
-
-    function node(tag, text, lang) {
-      const element = document.createElement(tag);
-      element.textContent = text;
-      if (lang) element.lang = lang;
-      return element;
-    }
-
-    function sourceLink(source) {
-      if (!source?.url) return null;
-      let url;
-      try { url = new URL(source.url); } catch { return null; }
-      if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
-      const link = node("a", [source.title || "Official source", source.date].filter(Boolean).join(" · "));
-      link.href = url.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      return link;
-    }
-
-    function showFindings(report, complete) {
-      const icons = { warning: "⚠", match: "✓", unknown: "?" };
-      for (const finding of report.findings) {
-        const { startMs, endMs, state } = finding;
-        if (!Number.isInteger(startMs) || !Number.isInteger(endMs) || startMs < 0 || endMs <= startMs || !Object.hasOwn(icons, state)) continue;
-        const card = node("li", "");
-        card.className = "finding";
-        card.dataset.state = state;
-        const header = node("header", "");
-        const range = `${timestamp(startMs)}–${timestamp(endMs)}`;
-        const time = node("button", range);
-        time.type = "button";
-        time.className = "timestamp";
-        time.setAttribute("aria-label", `Replay ${range}`);
-        time.addEventListener("click", () => replay(startMs / 1000, endMs / 1000));
-        const icon = node("span", icons[state]);
-        icon.setAttribute("aria-hidden", "true");
-        const title = finding.titleTh ? node("h3", finding.titleTh, "th") : node("h3", finding.titleEn || "Finding");
-        header.append(time, icon, title);
-        card.append(header, node("p", finding.detailTh || "", "th"), node("p", finding.detailEn || ""));
-        if (finding.transcript) {
-          const quote = node("blockquote", finding.transcript);
-          quote.dir = "auto";
-          card.append(quote);
-        }
-        const link = sourceLink(finding.source);
-        if (link) card.append(link);
-        findingsList.append(card);
-      }
-      const count = findingsList.children.length;
-      status.textContent = complete
-        ? `Checked ${report.checkedWindows} windows. ${count} ${count === 1 ? "finding" : "findings"}.`
-        : `Checked ${report.checkedWindows} of ${report.totalWindows} windows.`;
-      resultsTitle.textContent = complete ? "Findings" : "Partial findings";
-      noFindings.hidden = !complete || count > 0;
-      results.hidden = false;
-      resultsTitle.focus();
-    }
-
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      if (!selected || check.disabled) return;
-      const current = new AbortController();
-      request = current;
-      check.disabled = true;
-      status.textContent = "กำลังตรวจคลิป · Checking clip…";
-      showError("");
-      clearFindings();
-      const data = new FormData();
-      data.append("video", selected);
-      try {
-        const response = await fetch("/api/clips/analyze", { method: "POST", body: data, signal: current.signal });
-        const payload = await response.json().catch(() => null);
-        if (request !== current) return;
-        const hasReport = Array.isArray(payload?.findings) && Number.isInteger(payload.checkedWindows)
-          && Number.isInteger(payload.totalWindows);
-        if (!response.ok) {
-          if (hasReport && payload.error) {
-            showFindings(payload, false);
-            const range = `${timestamp(payload.error.startMs)}–${timestamp(payload.error.endMs)}`;
-            throw new Error(`${range}  ${payload.error.detail}`);
-          }
-          throw new Error(typeof payload?.detail === "string" ? payload.detail : `Clip check failed (HTTP ${response.status}).`);
-        }
-        if (!hasReport || payload.checkedWindows !== payload.totalWindows) throw new Error("The analyzer returned an incomplete result. Try again.");
-        showFindings(payload, true);
-      } catch (failure) {
-        if (request !== current) return;
-        if (results.hidden) status.textContent = "";
-        showError(failure instanceof TypeError ? "Could not reach the local analyzer. Try again." : failure.message);
-      } finally {
-        if (request === current) {
-          request = undefined;
-          check.disabled = Boolean(video.error);
-        }
-      }
-    });
-
-    window.addEventListener("pagehide", event => {
-      if (event.persisted) return;
-      request?.abort();
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    });
-  </script>
+  <script src="./language.js"></script>
+  <script src="./ad-reviews.js"></script>
+  <script src="./narration.js"></script>
+  <script src="./messages.js"></script>
+  <script src="./upload.js"></script>
 </body>
 </html>

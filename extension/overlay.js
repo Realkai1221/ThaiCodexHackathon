@@ -223,8 +223,8 @@
     ui("english").textContent = translation;
     ui("toggle").setAttribute("aria-label", thai + " · " + translation);
     if (changed) ui("sr").textContent = thai + " · " + translation;
-    ui("body-th").textContent = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจคำโฆษณาของ Planty Life และข้อมูลฉลากยา SARA";
-    ui("body-en").textContent = waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks the Planty Life advertising alert and SARA’s registered label details.";
+    ui("body-th").textContent = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจรุ่นการผลิตตามประกาศเตือนยาปลอมของ อย. คำโฆษณาของ Planty Life และข้อมูลฉลากยาซาร่า";
+    ui("body-en").textContent = waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks two Thai FDA counterfeit lot alerts, the Planty Life advertising alert and SARA’s registered label details.";
     ui("quote").hidden = !current?.transcript;
     ui("quote").textContent = current?.transcript ? "“" + current.transcript + "”" : "";
     const url = globalThis.checkBeforeBuyingCopy.sourceUrl(current?.source?.url);

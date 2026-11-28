@@ -1,9 +1,11 @@
 import asyncio
+import io
 import threading
 import unittest
 from unittest.mock import Mock
 
 from fastapi import HTTPException
+from PIL import Image
 
 from analyzer.checker import MAX_FRAME, WindowChecker
 from analyzer.recognition import InvalidCapture
@@ -20,6 +22,20 @@ class CheckerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(finding["state"], "warning")
         self.assertIsNotNone(finding["source"])
         recognizer.recognize.assert_called_once_with(b"audio", b"last", b"first")
+
+    async def test_middle_frames_must_support_the_same_counterfeit_lot(self):
+        label = "SIDEGRA 100 mg LOT A665200"
+        recognizer = Mock()
+        recognizer.recognize.return_value = ("ดูเลขรุ่นบนฉลากค่ะ", label, label)
+        checker = WindowChecker(recognizer)
+        frame = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(frame, format="JPEG")
+        for middle, expected in [(label, "warning"), (label[:-1], "unknown"),
+                                 ("ALLERGIN SYRUP LOT L2511035", "unknown"), ("", "unknown")]:
+            with self.subTest(middle=middle):
+                recognizer.read_label.return_value = middle
+                finding = await checker.check_window(**self.window, interior_frames=[frame.getvalue()])
+                self.assertEqual(finding["state"], expected)
 
     async def test_media_and_service_failures_release_the_slot(self):
         recognizer = Mock()

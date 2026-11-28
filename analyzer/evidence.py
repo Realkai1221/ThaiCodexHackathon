@@ -1,4 +1,4 @@
-"""Match observations from one capture against two dated Thai regulatory records."""
+"""Match observations from one capture against dated Thai regulatory records."""
 
 import re
 import unicodedata
@@ -16,6 +16,30 @@ SARA_RECORD = {
     "date": "2025-06-30",
     "url": "https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz",
 }
+LOT_ALERTS = {
+    "A665200": {
+        "product": "SIDEGRA 100 mg",
+        "observationTh": "อย. ระบุว่ากล่องยาปลอมที่ตรวจพบไม่มีเลขกำกับตรงรอยติดกาวด้านใน",
+        "observationEn": "The Thai FDA reported a missing serial number on the glued inner flap of the counterfeit carton it inspected.",
+        "source": {
+            "title": "Thai FDA · SIDEGRA 100 mg counterfeit alert",
+            "titleTh": "อย. · ประกาศเฝ้าระวังยาปลอม SIDEGRA 100 mg",
+            "date": "2026-07-02",
+            "url": "https://safetyalert.fda.moph.go.th/notification/sidegra-a665200",
+        },
+    },
+    "L2511035": {
+        "product": "ALLERGIN SYRUP",
+        "observationTh": "อย. ระบุว่าห้องปฏิบัติการตรวจไม่พบคลอร์เฟนิรามีนมาลีเอต ซึ่งเป็นตัวยาที่ระบุบนฉลากของยาน้ำตัวอย่าง",
+        "observationEn": "The Thai FDA reported that lab tests found no chlorpheniramine maleate, the listed active ingredient, in the sampled syrup.",
+        "source": {
+            "title": "Thai FDA · ALLERGIN SYRUP counterfeit alert",
+            "titleTh": "อย. · ประกาศเฝ้าระวังยาปลอม ALLERGIN SYRUP",
+            "date": "2026-07-02",
+            "url": "https://safetyalert.fda.moph.go.th/notification/allergin-syrup-l2511035",
+        },
+    },
+}
 
 
 def normalise(text):
@@ -24,6 +48,17 @@ def normalise(text):
 
 
 PLANTY_NAME = re.compile(r"(?<![a-z])planty[\s-]*life(?![a-z])|แพลนตี้\s*ไลฟ์")
+PRINTED_PLANTY_NAME = re.compile(r"(?<![a-z0-9])planty[\s-]*life(?![a-z0-9])"
+                                 r"|(?<![ก-๙a-z0-9])แพลนตี้\s*ไลฟ์(?![ก-๙a-z0-9])")
+SPOKEN_PLANTY = r"(?:แพนตี้ไลฟ์|แพลนตี้ไลฟ์|plantylife)"
+# Accept a whole affirmative Thai utterance. The recorded introduction repeats
+# the brand as subject after asking its name. Other surrounding speech is out of scope.
+NAMED_PLANTY_TREATMENT = re.compile(
+    rf"(?:{SPOKEN_PLANTY}คืออะไร[.,…]?)?{SPOKEN_PLANTY}"
+    r"(?:(?:เป็น|คือ)(?:ครีม|กรีน)(?:สมุนไพร)?(?:ที่)?(?:ช่วย|ใช้)?|(?:ช่วย|ใช้)?)"
+    r"(?:บำบัด|รักษา)(?:อาการปวดข้อ(?:และโรคกระดูก)?|โรคกระดูก(?:และข้อ)?|โรคข้อ(?:และกระดูก)?|ข้ออักเสบ|ข้อเสื่อม)"
+    r"(?:ได้)?(?:ค่ะ|ครับ|นะคะ|นะครับ)?[.!。]*"
+)
 SARA_NAME = re.compile(r"(?<![a-z0-9])sara(?![a-z0-9])|ซาร่า")
 REGISTRATION = re.compile(r"(?<![a-z0-9])1\s*a\s*821\s*/\s*43(?![0-9])")
 JOINT_CLAIM = re.compile(
@@ -41,6 +76,19 @@ STRENGTH = r"(?:500|ห้าร้อย)(?:mg\.?|มก\.?|มิลลิก�
 DOSE_CUE = re.compile(r"(?<![\d.])(?:500|ห้าร้อย)\s*(?:มิลลิกร[ัร]ม|มก\.?|mg\b|milligrams?\b)")
 PRINTED_STRENGTH = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:mg\b|มก\.?|มิลลิกรัม)")
 PRINTED_REGISTRATION = re.compile(r"(?<![a-z\d])(\d[a-z]\s*\d+\s*/\s*\d+)(?!\d)")
+LOT_BRAND = re.compile(r"(?<![a-z0-9])(sidegra|allergin)(?![a-z0-9])")
+SYRUP_NAME = re.compile(r"(?<![a-z0-9])allergin\s+syrup(?![a-z0-9])")
+LOT_NUMBER = re.compile(
+    r"(?:(?<![a-z0-9])(?:lot|batch)(?:\s*(?:number|no\.?))?(?![a-z])|รุ่นการผลิต|เลขที่ผลิต)"
+    r"[\s:#.)\-]*(?=[a-z0-9]{4})(?=[a-z0-9]*\d)([a-z0-9]+(?:[-_./][a-z0-9]+)*)"
+)
+LOT_LIKE_CODE = re.compile(r"(?<![a-z0-9])[a-z]\d{5,}(?:[a-z0-9]|[-_./][a-z0-9]+)*")
+LABEL_DOSE = re.compile(
+    r"(?<![a-z0-9.])\d+(?:\.\d+)?\s*(?:mg|mcg|μg|g|มก\.?|มิลลิกรัม|กรัม)(?![a-z0-9])"
+    r"(?:\s*/\s*(?:\d+(?:\.\d+)?)?\s*[a-zก-๙]+\.?)?"
+)
+SIDEGRA_DOSE = re.compile(r"100\s*(?:mg|มก\.?|มิลลิกรัม)")
+ALLERGIN_DOSE = re.compile(r"2\s*(?:mg|มก\.?|มิลลิกรัม)\s*/\s*5\s*(?:ml|มล\.?|มิลลิลิตร)")
 # A green sign requires a standalone label reading. Extra efficacy claims,
 # additional strengths or negations cannot be confirmed by an identity record.
 LABEL_PREFIX = (
@@ -51,6 +99,24 @@ LABEL_PREFIX = (
 AMOUNT_PREFIX = r"(?:ขนาด|ปริมาณ|ความแรง|strength|of)*"
 LABEL_READING = re.compile(LABEL_PREFIX + INGREDIENT + AMOUNT_PREFIX + STRENGTH
                            + r"(?:ต่อ(?:หนึ่ง|1)?เม็ด|pertablet|ครับ|ค่ะ|คะ|นะ|จ้ะ|จ้า|นะคะ)*")
+
+
+def alerted_lot(label):
+    """Read a single explicitly marked lot from an unambiguous product label."""
+    if PLANTY_NAME.search(label) or SARA_NAME.search(label):
+        return None
+    lots = set(LOT_NUMBER.findall(label))
+    if len(lots) != 1 or set(LOT_LIKE_CODE.findall(label)) != lots:
+        return None
+    lot = lots.pop()
+    brands = set(LOT_BRAND.findall(label))
+    doses = LABEL_DOSE.findall(label)
+    if lot == "a665200" and brands == {"sidegra"} and doses and all(SIDEGRA_DOSE.fullmatch(dose) for dose in doses):
+        return lot.upper()
+    if lot == "l2511035" and brands == {"allergin"} and SYRUP_NAME.search(label):
+        if all(ALLERGIN_DOSE.fullmatch(dose) for dose in doses):
+            return lot.upper()
+    return None
 
 
 def assess(transcript, label_text, start_label):
@@ -82,6 +148,28 @@ def assess(transcript, label_text, start_label):
         detailTh="", detailEn="", source=None, transcript=transcript, labelText=label_text,
     )
 
+    if LOT_BRAND.search(label) or LOT_BRAND.search(start):
+        # This finding concerns the visible label even when the speaker is simply reading it.
+        lot = alerted_lot(label)
+        if lot and alerted_lot(start) == lot:
+            record = LOT_ALERTS[lot]
+            product = record["product"]
+            decision.update(
+                state="warning", alertLot=lot, titleTh=f"เลขรุ่น {lot} ตรงกับประกาศเตือน อย.",
+                titleEn=f"Lot {lot} matches a Thai FDA alert",
+                detailTh=f"ฉลากในคลิปแสดง {product} เลขรุ่น {lot} ตรงกับประกาศเตือนยาปลอม "
+                         f"{record['observationTh']} การยืนยันว่าเป็นของแท้ต้องตรวจตัวผลิตภัณฑ์เพิ่มเติม",
+                detailEn=f"The label shows {product} lot {lot}, listed in a counterfeit alert. "
+                         f"{record['observationEn']} Checking whether this pack is genuine requires inspecting it.",
+                source=record["source"],
+            )
+        else:
+            decision.update(
+                state="unknown", titleTh="ยังยืนยันเลขรุ่นไม่ได้", titleEn="Unable to verify this lot",
+                detailTh="ชื่อยาและเลขรุ่นที่เห็นในช่วงนี้ยังเทียบกับประกาศเตือนของ อย. ได้ไม่ครบ",
+                detailEn="The product and lot visible in this passage could not be reliably matched to a reviewed Thai FDA alert.",
+            )
+        return decision
     if NEGATION.search(speech):
         return decision
     if joint and PRODUCT_SUBJECT.search(speech) and planty and start_planty and not (sara or start_sara):
@@ -106,4 +194,16 @@ def assess(transcript, label_text, start_label):
             detailTh="ข้อมูลในช่วงนี้ยังจับคู่คำกล่าวและฉลากกับหลักฐานที่ตรวจสอบได้ไม่ครบ",
             detailEn="The visible label and spoken claim could not both be matched to a reviewed record. Check a clearer label or consult the official source.",
         )
+        if (not (sara or start_sara) and PRINTED_PLANTY_NAME.search(label)
+                and NAMED_PLANTY_TREATMENT.fullmatch(re.sub(r"\s+", "", speech))):
+            decision["claimReview"] = {
+                "titleTh": "คำกล่าวเรื่องบำบัดโรคขัดกับข้อมูลของ อย.",
+                "titleEn": "The spoken treatment claim conflicts with Thai FDA findings",
+                "detailTh": "ผู้พูดระบุชื่อ Planty Life และอ้างว่าบำบัดอาการหรือโรคของข้อหรือกระดูกได้ "
+                            "อย. ระบุว่าเป็นครีมบำรุงผิวและชี้ว่าคำโฆษณานี้เกินจริง ผลนี้ครอบคลุมเฉพาะคำกล่าวที่ได้ยิน",
+                "detailEn": "The speaker names Planty Life and claims it can treat a bone or joint condition. "
+                            "The Thai FDA identified it as a body cream and found these advertising claims exaggerated. "
+                            "This review covers the named claim in the audio.",
+                "source": PLANTY_ALERT,
+            }
     return decision

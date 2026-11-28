@@ -1,10 +1,10 @@
 # Local stream analyzer
 
-The Chrome extension sends a short recording of the selected tab with images from the beginning and end of the recording to this service on your computer. A Thai-tuned Whisper model transcribes the speech. Apple Vision or Tesseract reads the visible label at both ends. Each recording is checked independently against two dated Thai records.
+The Chrome extension sends a short recording of the selected tab with images from the beginning and end of the recording to this service on your computer. A Thai-tuned Whisper model transcribes the speech. Apple Vision or Tesseract reads the visible label at both ends. Each recording is checked independently against four reviewed Thai records, including two lot-specific counterfeit alerts.
 
 ## Run from the repository root
 
-Use Python 3.11 or 3.12. On macOS, install Apple's Command Line Tools if needed (`xcode-select --install`). Linux users can install `tesseract-ocr` and `tesseract-ocr-eng` with their package manager. Thai OCR data (`tesseract-ocr-tha`) adds Thai-script recognition. Both reference labels use Latin lettering.
+Use Python 3.11 or 3.12. On macOS, install Apple's Command Line Tools if needed (`xcode-select --install`). Linux users can install `tesseract-ocr` and `tesseract-ocr-eng` with their package manager. Thai OCR data (`tesseract-ocr-tha`) adds Thai-script recognition. The reference products have identifiers in Latin lettering.
 
 ```sh
 python3.12 -m venv analyzer/.venv
