@@ -8,6 +8,12 @@ Both recordings show the extension checking the publisher’s original Thai ad i
 
 ## Vistra on TikTok LIVE
 
+**New buying-advice recording.** At 22:06 Bangkok time on 28 November 2026, SureKon showed **“ถ้าจะซื้อ รอให้แน่ใจก่อน · Buying? Wait for evidence.”** over VistraOfficial’s live sale. At **0:13** we open the sign. It tells shoppers to show a pharmacist the label and the seller’s claim before buying. All nine analyzer checks returned no finding about the product or its advertised benefit.
+
+[Download the buying-advice recording (43 seconds, MP4)](vistra-tiktok-buying-advice.mp4?raw=true) · [Get the tested extension build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/b0f0d499efdfd38dcc74cfa97fb755ba81beb114.zip)
+
+### Earlier field checks
+
 On 28 November 2026 at 21:56 Bangkok time, VistraOfficial was promoting magnesium bisglycinate. SureKon picked up the Thai word “แม็กนีเซียม” (magnesium) and read “VISTRA” on screen. All nine checks kept the indicator on **กำลังตรวจสตรีม · Monitoring this tab**. The clip shows monitoring without a product verdict. [Seller’s live channel](https://www.tiktok.com/@vistraofficial/live)
 
 [Download the TikTok LIVE recording (46 seconds)](vistra-tiktok-live.mp4?raw=true) · [Download the slide screenshot (PNG)](vistra-tiktok-live.png?raw=true)
