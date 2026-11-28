@@ -4,9 +4,91 @@
 
 **Build status.** The [desktop Chrome extension](extension/) now captures an explicitly selected tab. Its [local analyzer](analyzer/) transcribes Thai speech, reads the visible label, and compares these observations with the two reviewed records below. Follow the [team setup guide](README.md#live-chrome-extension) to try the live path. The standalone phone-sized player uses prepared cues for repeatable presentations. Mobile integration is a future direction.
 
-An older shopper hears a livestream seller say a cream can treat joint disease. The order button is on screen. With **เช็กก่อนซื้อ · Check before buying** enabled, a warning appears over the video while the seller is still talking. The shopper can tap it to hear why. The first alert should reach someone who would never think to ask for a check.
+## Two-person engineering handoff
+
+The upload website is the new build. The extension and analyzer already run. The third teammate owns the presentation and video. The following routes, filenames for new work, and upload limits are proposed hackathon defaults. The first working target is one laptop running the local analyzer.
+
+### Person 1 — Build the clip-checking website
+
+**Aim.** A shopper or family member who clipped a Thai sales pitch can select the video, find the exact passage worth reviewing, and open the evidence. The result should answer “Which claim could you check, and what did you find?”
+
+**Own.** The upload page, whole-video intake, media decoding, timestamps, results and replay. Suggested locations are `web/upload/` for HTML, CSS and JavaScript and `analyzer/clips.py` for the clip route. Deliver the page at `GET /upload`. Person 2 owns the shared server wiring and decision rules.
+
+1. **Start with one MP4.** Build a phone-sized and desktop-friendly page with a file picker, local video preview, **ตรวจคลิป · Check clip** button, and a way to replace the file. Show the accepted type and limits before selection. Target a typical 30-second ad. Use 60 seconds and 50 MiB as the initial ceilings. The user supplies a file they already clipped.
+2. **Receive the file.** Implement `POST /api/clips/analyze` with one multipart field named `video`. Verify size, decoded duration, a playable video track and an audio track on the server. Report an unreadable file, missing audio or exceeded limit with an actionable message. Use temporary storage for decoding and release it on success, failure or cancellation.
+3. **Turn the file into observations.** Use the media timestamps to walk 6.5-second windows starting every 4 seconds, including the last partial window. For each, take the audio and a visible frame from each end of that same interval. Call Person 2’s shared window checker. Carry `startMs` and `endMs` through the whole pipeline. Run one inference at a time. A timestamp refers to the passage checked, with word-level timing available only if separately measured.
+4. **Return a usable report.** Return `durationMs`, `checkedWindows`, `totalWindows`, and a chronological `findings` list. Each finding carries its interval plus the shared checker fields below. Combine overlapping detections of the same claim, product and finding. Preserve separate claims, product changes, different findings and later repetitions after a gap.
+5. **Show what happened.** While waiting, show **กำลังตรวจคลิป · Checking clip**. Each result displays its time range, symbol, short Thai finding, recognized quote and explanation. For a warning or match, show the dated official source. Selecting a timestamp seeks the original video to the beginning of that passage. A completed run with only quiet windows says **No checkable claim detected**. A service failure or incomplete run says which part failed and offers retry. Selecting a second file clears the first file’s results and invalidates any late response.
+6. **Deliver.** Supply a working local upload URL, setup instructions, and test results for the cases below. Also test a silent clip, a file with no audio track, a corrupt file, a file over the limit, the last partial window, and replacing a clip while a check is running. A teammate should be able to use the page with the extension switched off.
+
+**Definition of done.** On a newly selected MP4, the shopper can go from file to finding to replay to the original source. A clip with two products keeps their passages separate. An unsuccessful check cannot become a completed report.
+
+### Person 2 — Own the live Chrome experience and shared checker
+
+**Aim.** An older Thai shopper starts checking once on the selected streaming tab. When the seller makes a covered claim, the viewer can notice the sign, understand what it covers, and inspect its source while the stream keeps playing.
+
+**Own.** Chrome capture and overlay in `extension/`, speech and OCR in `analyzer/recognition.py`, the evidence rules in `analyzer/evidence.py`, shared server entry points in `analyzer/server.py`, and regressions affecting both products.
+
+1. **Establish the working baseline.** Follow the setup commands below. In desktop Chrome, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the repository’s `extension` folder. Play a regular website video and click **Start checking this tab** from the toolbar. Verify that the page stays audible and Stop releases capture. [Installation guide](README.md#live-chrome-extension)
+2. **Unblock Person 1 first.** Move the current per-window recognition and evidence call behind one callable that both routes can use. Supply its input order, return fields and one real sample response. Preserve the existing extension HTTP interface below. Person 1 can build the result page against that sample while the clip decoder is being written.
+3. **Wire the two routes.** Mount Person 1’s page and clip router on the same local FastAPI service. Allow the upload page’s own local origin on its clip route. Give whole-video uploads their own body-size limit. The current server rejects ordinary browser origins and applies a small segment limit to every POST. Preserve the existing extension access rules, per-segment limits and shared single-inference control. If the processor is occupied, both clients need predictable wait or retry behavior.
+4. **Check live evidence and timing.** Keep labels tied to the start and end of each audio window. Exclude the overlay from OCR. After a product change, seek, navigation or stop, clear the previous sign and discard late results. Listen through the end of a spoken sentence so a trailing Thai negation can change its meaning. A service outage should visibly stop checking.
+5. **Check what an older viewer sees.** Use one stable sign with an icon and short Thai text. Tapping opens the recognized quote, the reason, and a dated source for confirmed findings. Confirm that the sign can be read without relying on colour, that the existing Thai read-aloud works when a local voice is available, and that the checker does not analyze its own spoken explanation.
+6. **Deliver.** Run the controlled cases below, then try one genuine Thai shopping broadcast. Record the date, stream or channel, observed words and label, expected result, actual result, and time from the end of a supported claim to the visible sign when measurable. An ordinary price or an uncovered product can legitimately produce no official warning. Give the team the install steps, one repeatable input and any known misses.
+
+**Definition of done.** A teammate can install the extension, start it on a streaming tab and inspect an automatic finding without typing a claim. The old sign clears on a product switch. Closing or navigating away from the tab ends capture. The upload route and the extension use the same evidence and finding meanings.
+
+### Shared contract, setup and sign-off
+
+The existing extension sends `POST /analyze` with `audio` (independently decodable WebM/Opus), `startFrame` (first JPEG) and `frame` (ending JPEG). Each response contains `state`, `titleTh`, `titleEn`, `detailTh`, `detailEn`, `transcript`, `labelText` and `source`. A source contains `title`, `date` and `url`, or is null. Person 1 adds timing in the clip report. Person 2 owns any changes to the shared fields. [Analyzer contract and limits](analyzer/README.md)
+
+From the repository root, use Python 3.11 or 3.12. The first launch downloads the Thai speech model. Platform-specific OCR prerequisites are in the [analyzer setup guide](analyzer/README.md).
+
+```sh
+python3.12 -m venv analyzer/.venv
+source analyzer/.venv/bin/activate
+python -m pip install -r analyzer/requirements.txt
+python -m analyzer.server
+```
+
+Leave the service running. Use a second terminal at the repository root for the checks.
+
+```sh
+source analyzer/.venv/bin/activate
+curl http://127.0.0.1:8765/health
+python -m unittest discover -s analyzer -v
+node --test tests/*.test.cjs
+python tests/check-live-analyzer.py  # macOS with the Kanya voice
+```
+
+Use one shared set of short Thai clips. Person 1 selects each file on the website. Person 2 plays the same file in a normal HTTP video tab and enables the extension. Use the actual audio and pixels. The existing prerecorded player also has time-coded presentation cues, so its own signs cannot establish that either engineering route works.
+
+| Input both people should use | Expected result on both routes |
+| --- | --- |
+| Planty Life visible throughout. The seller says “ครีมนี้ใช้รักษาข้ออักเสบได้ค่ะ” (“This cream can treat arthritis”). | **Warning.** Show the official Planty Life alert and what it says about the advertised claim. |
+| SARA visible throughout. The ending label shows paracetamol 500 mg and registration 1A 821/43. The seller reads the ingredient and strength. | **Match.** Confirm the ingredient and strength only and link the registration. |
+| The same treatment claim with the product name covered or a different brand visible. | **Unable to verify.** Explain that the claim and product could not be matched to a reviewed record. |
+| A price, then a separate test where the seller says the cream **cannot** treat the condition. | **Quiet.** No warning or confirmation. On the website a wholly quiet clip gets the completed empty-result message. |
+| The label switches from Planty Life to SARA during a claim. | A mixed window cannot confirm either product. The extension clears the old sign. The website attributes a later complete SARA reading to its own interval. |
+| Analyzer unavailable or an input cannot be decoded. | Both interfaces distinguish processing errors from evidence findings and offer recovery. |
+
+**First joint milestone.** Use one known clip to get the same finding and source through both routes. Check that the website replays the relevant passage and that the extension shows its sign without a second click. Then run the remaining cases and note any disagreements, including what the recognizer actually heard. Hand the presentation teammate the two working entry points, known test inputs, source links and the verified scope after sign-off.
+
+If the team has four engineering hours, use these checkpoints.
+
+| Elapsed | Person 1 | Person 2 | Observable outcome |
+| --- | --- | --- | --- |
+| First 15 minutes | Pick one MP4 and confirm the upload/report fields | Start the service, run the baseline and share a real response | Both developers have the same test case and interface |
+| By 1 hour | Preview the file and extract the first timed window | Expose the shared checker and confirm Chrome produces a finding | Each side can inspect one real observation |
+| By 2 hours | Run the full file and link a finding to replay | Mount the upload route and compare both entry points | Same known claim, same official source |
+| By 3 hours | Finish empty, error, duplicate and product-switch handling | Check negation, stale warnings and a real shopping broadcast | Record passes and misses for both routes |
+| Final hour | Repeat the upload workflow on the presentation laptop | Repeat extension installation and checking on that laptop | Give the presentation teammate working URLs, setup steps and scope |
+
+After implementation, open `http://127.0.0.1:8765/upload` on the machine hosting the analyzer. A website that accepts clips from other people over the internet also needs a hosted inference service. GitHub Pages currently serves the static player. Public upload hosting is a separate delivery decision.
 
 ## Pitch, user and pain
+
+An older shopper hears a livestream seller say a cream can treat joint disease. The order button is on screen. With **เช็กก่อนซื้อ · Check before buying** enabled, a warning appears over the video while the seller is still talking. The shopper can tap it to hear why. The first alert should reach someone who would never think to ask for a check.
 
 > Turn it on when you start watching. Our assistant listens to the seller’s Thai and reads the product label as it appears. If an official alert covers the claim, a warning comes up on the stream. When an official record confirms a detail, a check mark tells you exactly which detail matched.
 
@@ -20,6 +102,7 @@ Our first user is an older Thai speaker watching a health-product sale on a phon
 
 ## Where the viewer uses it
 
+- **Uploaded clips.** A viewer saves a short sales segment, selects the file on the checking website, and replays the passage associated with each finding.
 - **Website livestreams.** In desktop Chrome, the viewer starts the extension from the streaming tab’s toolbar. Findings appear over the stream, with a Stop button on the sign and in the toolbar.
 - **Phone or streaming app.** The proposed mobile integration uses the same checker inside a supported player. A companion app could also let the viewer explicitly share a supported stream with it. Access to audio, video and an on-screen overlay needs to be tested on the first target platform before promising support for that app.
 - **Hackathon demo.** Use the desktop Chrome extension on a tab playing the labelled Thai sales recreation. The [standalone player](dist/index.html) remains available as an offline fallback and rehearsal asset.
@@ -70,6 +153,8 @@ The shopper enables monitoring once. Playback continues during each check. Tappi
 For the first user test, measure the time from the end of the spoken claim to the first visible sign. Observe whether an older viewer notices it without prompting and can describe what the warning or confirmation covers. Include measured results in the pitch when available. The event submission is a deck and repository, with three minutes to pitch and two minutes for questions if shortlisted. Impact, originality, Codex use, implementation and communication each carry 20% of the score. [Hackathon page](https://tsin-global.com/codex-hackathon) · [Detailed event brief and judging criteria](https://tsin-openai-hackathon.vercel.app/)
 
 ## Original four-hour Chrome extension plan
+
+For current assignments, use the [two-person engineering handoff](#two-person-engineering-handoff). The roles and schedule below are archived for project history.
 
 This section records the agreed four-hour implementation plan for the extension. It proposed a rolling buffer of up to 30 seconds, a tap to check, and a local Node.js API. The shipped extension uses automatic checks and the Python analyzer described above. Use the README and the current implementation section for setup and runtime behavior.
 
