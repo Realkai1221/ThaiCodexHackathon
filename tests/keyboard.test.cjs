@@ -50,3 +50,38 @@ test("Thai sources use local names and dates, and spoken units are expanded", ()
   assert.match(sourceLabel({ title: "FDA", titleTh: "อย.", date: "2025-06-30" }), /อย\..*30 มิถุนายน 2568/);
   assert.equal(speechText("พาราเซตามอล 500 มก. ต่อเม็ด"), "พาราเซตามอล ห้าร้อยมิลลิกรัม ต่อเม็ด");
 });
+
+test("the toolbar keeps findings on its monitored tab and leaves Stop available elsewhere", async () => {
+  const nodes = new Map();
+  function element(id) {
+    if (!nodes.has(id)) nodes.set(id, { dataset: {}, addEventListener() {}, removeAttribute() {} });
+    return nodes.get(id);
+  }
+  const capture = { active: true, status: "monitoring", tabId: 11, tabTitle: "Medicine seller",
+    finding: { state: "warning", titleEn: "Lot A665200 matches a Thai FDA alert", detailTh: "รุ่นที่อยู่ในประกาศเตือน",
+      source: { title: "Thai FDA", date: "2026-07-02", url: "https://safetyalert.fda.moph.go.th/notification/sidegra-a665200" } } };
+  let receive;
+  const chrome = {
+    runtime: { onMessage: { addListener(handler) { receive = handler; } }, sendMessage: async () => capture },
+    commands: { getAll: async () => [] },
+    tabs: { query: async () => [{ id: 22, title: "A different seller", url: "https://example.com/other" }] }
+  };
+  const context = vm.createContext({ URL, chrome, document: { getElementById: element } });
+  for (const file of ["copy.js", "popup.js"]) vm.runInContext(fs.readFileSync(path.join(extension, file), "utf8"), context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element("latest").hidden, true);
+  assert.equal(element("source").hidden, true);
+  assert.match(element("tabName").textContent, /Medicine seller/);
+  assert.equal(element("actionEnglish").textContent, "Stop checking");
+  assert.equal(element("action").disabled, false);
+
+  receive({ type: "STATE_CHANGED", state: { ...capture, tabId: 22, tabTitle: "A different seller" } });
+  assert.equal(element("latest").hidden, false);
+  assert.match(element("findingEnglish").textContent, /A665200 matches a Thai FDA alert/);
+  assert.equal(element("source").href, capture.finding.source.url);
+  receive({ type: "STATE_CHANGED", state: capture });
+  assert.equal(element("latest").hidden, true);
+  assert.equal(element("source").hidden, true);
+  receive({ type: "STATE_CHANGED", state: { ...capture, tabId: 22, finding: null } });
+  assert.equal(element("latest").hidden, true);
+});

@@ -40,7 +40,7 @@
     element("error").hidden = !error;
     if (error && /analy[sz]er|127\.0\.0\.1|service/i.test(error)) element("setup").open = true;
     const marks = { warning: "⚠", match: "✓", unknown: "?" };
-    const mark = finding && marks[finding.state];
+    const mark = selectedTab && selectedTab.id === state.tabId && finding && marks[finding.state];
     element("latest").hidden = !mark;
     if (mark) {
       element("latest").dataset.result = finding.state;

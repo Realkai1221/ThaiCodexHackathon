@@ -76,8 +76,8 @@ The agent answers “Is this product what they say?” from a frame of the shopp
 
 1. **Look.** A GPT vision model copies what the frame shows: product name, registration or notification number, form and ingredients. It also lists the seller’s health claims, and code drops any quote that is not in the transcript.
 2. **Reviewed records.** The product is checked against the same Thai FDA alerts, registration record and supplement rule as the public checker.
-3. **Official search.** OpenAI web search looks only at `fda.moph.go.th`, `oryor.com` and `antifakenewscenter.com`. This computer then opens each cited page and keeps it only if the page itself names the product or shows its number.
-4. **Decide.** Fixed rules, not the model, choose the sign. A drug registration number gets a link to its Thai FDA record, which may only open from Thailand.
+3. **Official search.** The agent searches Thai FDA, Oryor and Anti-Fake News Center sources. It opens cited pages and checks whether their text mentions the specific product and any other identifiers visible on the label. Matching pages are offered for review.
+4. **Decide.** Fixed rules compare the observation with reviewed records and advertising rules. A search result or a printed registration number on its own leaves the claim unverified. A readable drug registration number can also link to its Thai FDA record.
 
 A green sign confirms registration details, not that a particular pack is genuine. A video cannot show what is inside it.
 
