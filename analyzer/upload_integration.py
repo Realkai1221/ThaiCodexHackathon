@@ -12,6 +12,9 @@ UPLOAD_DIR = Path(__file__).resolve().parent.parent / "web" / "upload"
 
 
 def mount_upload(app: FastAPI, directory: Path = UPLOAD_DIR):
+    site = Path(__file__).resolve().parent.parent / "dist"
+    if site.is_dir():
+        app.mount("/site", StaticFiles(directory=site, html=True), name="site")
     try:
         from .clips import router
     except ModuleNotFoundError as exc:

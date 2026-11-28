@@ -74,6 +74,15 @@ async def upload(app, clip, disconnect=None):
 
 
 class UploadIntegrationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_medicine_notices_link_and_shared_assets(self):
+        app = create_app()
+        self.assertIn(b'href="/site/notices.html"', (await call(app, "/upload/"))[1])
+        for asset in ("notices.html", "notices.js", "styles.css", "check.css", "check.html", "index.html"):
+            self.assertEqual((await call(app, "/site/" + asset))[0], 200, asset)
+        status, body = await call(app, "/site/data/counterfeit-notices.json")
+        self.assertEqual(status, 200)
+        self.assertIn("allergin-syrup-l2511035", [n["id"] for n in json.loads(body)["notices"]])
+
     async def test_real_mp4_reaches_checker_in_memory_and_on_disk(self):
         mp4 = make_silent_mp4(1)
         # A free-space MP4 box changes the multipart storage path without changing the media.

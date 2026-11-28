@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./check.css">
   <script defer src="./data/records.js"></script>
   <script defer src="./claim-engine.js"></script>
+  <script defer src="./notice-search.js"></script>
   <script defer src="./check.js"></script>
 </head>
 <body class="check-page">
@@ -30,7 +31,7 @@
         <span class="brand-type"><strong lang="th">เช็กก่อนซื้อ</strong><span>Check before buying</span></span>
       </a>
       <nav class="top-nav" aria-label="Site navigation">
-        <a href="./index.html">Demo studio</a><a href="#checker" class="current">Check a claim</a><a href="#evidence">Evidence</a><a href="#how">How it works</a>
+        <a href="./index.html">Demo studio</a><a href="#checker" class="current">Check a claim</a><a href="./notices.html">Medicine notices</a><a href="#evidence">Evidence</a><a href="#how">How it works</a>
       </nav>
       <a class="repo" href="https://github.com/Realkai1221/ThaiCodexHackathon" target="_blank" rel="noopener"><svg class="icon"><use href="#i-git"/></svg><span>GitHub</span><svg class="icon external"><use href="#i-arrow"/></svg></a>
     </div>
@@ -44,7 +45,7 @@
         <p><span lang="th" class="th-lead">ผู้ขายพูดอะไร ฉลากเขียนอะไร เทียบกับข้อมูลจาก อย. ได้ทันที</span>
           Type or say what the seller said, add the name or number on the label, and see what Thai FDA records say.</p>
       </div>
-      <p class="privacy-note">Typed text is checked in this page and is not sent anywhere. Voice input uses your browser’s speech service.</p>
+      <p class="privacy-note">Typing checks local records. Pressing Check searches the Thai FDA catalogue with the label name or lot when local evidence is missing. The seller’s words stay out of that search. Voice input uses your browser’s speech service.</p>
     </div>
 
     <div id="checker" class="check-grid">
@@ -62,6 +63,8 @@
           <p id="micStatus" class="mic-status" role="status"></p>
           <label for="label" class="field-label"><span lang="th">ชื่อหรือเลขบนฉลาก</span> · Name or number on the label <small>optional</small></label>
           <input id="label" lang="th" type="text" maxlength="160" placeholder="เช่น Planty Life · 1A 821/43 · 10-1-26261-5-0252" autocomplete="off">
+          <label for="lot" class="field-label"><span lang="th">รุ่นการผลิต</span> · Lot on the medicine pack <small>optional</small></label>
+          <input id="lot" type="text" maxlength="64" placeholder="e.g. L2511035" autocomplete="off">
           <button type="submit" class="check-button"><span lang="th">ตรวจ</span> · Check</button>
         </form>
         <div class="samples" aria-labelledby="samples-heading">
@@ -86,6 +89,7 @@
             <button id="listenButton" type="button" hidden aria-pressed="false"><svg class="icon"><use href="#i-speaker"/></svg><span data-listen-label lang="th">ฟังคำอธิบาย</span></button>
           </div>
         </div>
+        <section id="noticeLookup" class="notice-lookup" aria-label="Thai FDA catalogue search" aria-live="polite" hidden></section>
         <section class="trace" aria-labelledby="trace-heading">
           <h3 id="trace-heading"><span lang="th">ตัดสินอย่างไร</span> · How this was decided</h3>
           <ol id="traceList" class="trace-list"></ol>

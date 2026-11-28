@@ -80,6 +80,14 @@ Open the [local agent page](http://127.0.0.1:8767/agent/), paste a screenshot or
 
 **[Check a claim](https://realkai1221.github.io/ThaiCodexHackathon/check.html)** works on any phone or laptop with no install. Type or say (Chrome, Edge or Safari) what the seller said and add the name or number on the label. The page returns the same signs as the extension: an official warning, a label match, a rule finding, or *unable to verify*. It shows how each result was decided and links the dated source. Matching runs in the browser against [reviewed records](dist/data/records.js): four product records from Thai FDA notices and one FDA rule that covers every food supplement. Link a case directly with `check.html?case=planty`, `sara`, `ya-phi-bok`, `black-magic`, `any-supplement`, `hidden` or `negated`. Run its checks with `node --test tests/claim-check.test.cjs`.
 
+## Counterfeit medicine notices
+
+The **Medicine notices** tab opens a searchable index of Thai FDA Safety Alert publications about counterfeit human medicines. You can also open it from the clip checker and the image investigator. The index records the publication date, original notice and any verified product, strength and lot combinations. The 28 November 2026 review covered 15 publications in this catalogue. Thai authorities also publish through other channels. [Notice index](dist/data/counterfeit-notices.json) · [Thai FDA Safety Alert catalogue](https://safetyalert.fda.moph.go.th/notification)
+
+In **Check a claim**, try **SIDEGRA 100 mg** with lot **A665200**. The browser displays the dated local notice immediately. On an unresolved label, pressing **Check** sends the label name or lot to the FDA catalogue and displays links for review. In the image investigator, the same index is searched after the label is read and before the existing official web search.
+
+Run `python3 tools/refresh_counterfeit_notices.py` to compare the index with the current FDA catalogue. It reports new or changed publications for review. Check the original notice and its attachments before recording any product and lot pairs. A searchable entry can have an empty lot list.
+
 ## Run the interactive demo
 
 Download the repository, open `dist/index.html` in a browser, and select **Play demo**. Monitoring starts enabled. The clip, evidence records, subtitles and Thai explanations are bundled. The original government source links open online.

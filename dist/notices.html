@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123d35">
+  <title>Medicine notices · Check before buying</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./check.css">
+  <script defer src="./notices.js"></script>
+</head>
+<body class="check-page notices-page">
+  <a class="skip-link" href="#notices">Skip to medicine notices</a>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="./index.html" class="brand"><span class="brand-mark" aria-hidden="true">✓</span>
+      <span class="brand-type"><strong lang="th">เช็กก่อนซื้อ</strong><span>Check before buying</span></span></a>
+    <nav class="top-nav" aria-label="Site navigation">
+      <a href="./index.html">Demo studio</a><a href="./check.html">Check a claim</a><a class="current" aria-current="page" href="./notices.html">Medicine notices</a>
+    </nav>
+  </div></header>
+  <main id="notices" class="main-wrap">
+    <div class="intro"><div>
+      <p lang="th" class="th-lead">ประกาศแจ้งเตือนยาปลอมจาก อย.</p>
+      <h1>Counterfeit medicine <em>notices.</em></h1>
+      <p>Look up a medicine and the lot printed on its pack. Each record opens the original Thai FDA publication.</p>
+    </div></div>
+    <div class="notice-tools">
+      <label class="library-search"><span>Find a notice</span><input id="query" type="search" placeholder="Medicine, lot or publication date" autocomplete="off"></label>
+      <a href="https://safetyalert.fda.moph.go.th/notification" target="_blank" rel="noopener noreferrer">Thai FDA Safety Alert catalogue ↗</a>
+    </div>
+    <div id="coverage" class="notice-coverage"></div>
+    <p id="noticeCount" role="status">Loading the index…</p>
+    <div id="noticeRows" class="notice-rows"></div>
+    <noscript>Enable JavaScript to filter these records, or open the Thai FDA catalogue above.</noscript>
+  </main>
+</body>
+</html>

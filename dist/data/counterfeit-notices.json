@@ -1,0 +1,163 @@
+{
+  "publisher": "Thai Food and Drug Administration",
+  "catalogUrl": "https://safetyalert.fda.moph.go.th/notification",
+  "checkedOn": "2026-11-28",
+  "notices": [
+    {
+      "id": "allergin-syrup",
+      "name": "ALLERGIN SYRUP",
+      "aliases": ["อเลอร์ยิ่น ชนิดน้ำเชื่อม", "อเลอร์ยิ่น ไซรัป"],
+      "lots": ["L2607061"],
+      "date": "2026-10-01",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม ALLERGIN SYRUP",
+      "url": "https://safetyalert.fda.moph.go.th/notification/allergin-syrup"
+    },
+    {
+      "id": "datissin-4lots",
+      "name": "DATISSIN SYRUP",
+      "aliases": ["ดาทิสซิน ชนิดน้ำเชื่อม", "ดาทิสซิน ไซรัป"],
+      "lots": ["6701185", "6601183", "6801186", "6801282"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม DATISSIN SYRUP จำนวน 4 รุ่นการผลิต",
+      "url": "https://safetyalert.fda.moph.go.th/notification/datissin-4lots"
+    },
+    {
+      "id": "allergin-syrup-l2511035",
+      "name": "ALLERGIN SYRUP",
+      "aliases": ["อเลอร์ยิ่น ชนิดน้ำเชื่อม", "อเลอร์ยิ่น ไซรัป"],
+      "lots": ["L2511035"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม ALLERGIN SYRUP รุ่นการผลิต L2511035",
+      "url": "https://safetyalert.fda.moph.go.th/notification/allergin-syrup-l2511035",
+      "registration": "1A 271/62"
+    },
+    {
+      "id": "pacmadol",
+      "name": "PACMADOL 50 mg",
+      "aliases": [],
+      "lots": [],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม PACMADOL",
+      "url": "https://safetyalert.fda.moph.go.th/notification/pacmadol",
+      "registration": "1A 435/56"
+    },
+    {
+      "id": "sidegra-a665200",
+      "name": "SIDEGRA 100 mg",
+      "aliases": ["ซิเดกรา 100 มิลลิกรัม", "ซิเดกรา 100 มก.", "ซิเดกร้า 100 มิลลิกรัม", "ซิเดกร้า 100 มก."],
+      "lots": ["A665200"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม SIDEGRA 100 mg รุ่นการผลิต A665200",
+      "url": "https://safetyalert.fda.moph.go.th/notification/sidegra-a665200"
+    },
+    {
+      "id": "allergin-syrup-2lot",
+      "name": "ALLERGIN SYRUP",
+      "aliases": ["อเลอร์ยิ่น ชนิดน้ำเชื่อม", "อเลอร์ยิ่น ไซรัป"],
+      "lots": ["L2506001", "L2508003"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม ALLERGIN SYRUP จำนวน 2 รุ่นการผลิต",
+      "url": "https://safetyalert.fda.moph.go.th/notification/allergin-syrup-2lot",
+      "registration": "1A 271/62"
+    },
+    {
+      "id": "datissin-syrup-6801102",
+      "name": "DATISSIN SYRUP",
+      "aliases": ["ดาทิสซิน ชนิดน้ำเชื่อม", "ดาทิสซิน ไซรัป"],
+      "lots": ["6801102"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม DATISSIN SYRUP รุ่นการผลิต 6801102",
+      "url": "https://safetyalert.fda.moph.go.th/notification/datissin-syrup-6801102"
+    },
+    {
+      "id": "cialis-three-products-20mg",
+      "name": "Cialis 20 mg",
+      "aliases": ["ซีอาลีส 20 มิลลิกรัม", "เซียลิส 20 มก."],
+      "lots": ["05668"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม Cialis จำนวน 3 รายการ",
+      "url": "https://safetyalert.fda.moph.go.th/notification/cialis"
+    },
+    {
+      "id": "cialis-three-products-100mg",
+      "name": "Cialis 100 mg",
+      "aliases": ["ซีอาลีส 100 มิลลิกรัม", "เซียลิส 100 มก."],
+      "lots": ["AC042024"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม Cialis จำนวน 3 รายการ",
+      "url": "https://safetyalert.fda.moph.go.th/notification/cialis"
+    },
+    {
+      "id": "cialis-three-products-200mg",
+      "name": "Cialis 200 mg",
+      "aliases": ["ซีอาลีส 200 มิลลิกรัม", "เซียลิส 200 มก."],
+      "lots": ["AC102024"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม Cialis จำนวน 3 รายการ",
+      "url": "https://safetyalert.fda.moph.go.th/notification/cialis"
+    },
+    {
+      "id": "cialis-20-mg",
+      "name": "Cialis 20 mg",
+      "aliases": ["ซีอาลีส 20 มิลลิกรัม", "เซียลิส 20 มก."],
+      "lots": ["AC075060"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม Cialis 20 MG",
+      "url": "https://safetyalert.fda.moph.go.th/notification/cialis-20-mg"
+    },
+    {
+      "id": "sidegra-100-mg",
+      "name": "SIDEGRA 100 mg",
+      "aliases": ["ซิเดกรา 100 มิลลิกรัม", "ซิเดกรา 100 มก.", "ซิเดกร้า 100 มิลลิกรัม", "ซิเดกร้า 100 มก."],
+      "lots": ["A675033"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม SIDEGRA 100 MG รุ่นการผลิต A675033",
+      "url": "https://safetyalert.fda.moph.go.th/notification/sidegra-100-mg"
+    },
+    {
+      "id": "datissin-6601183",
+      "name": "DATISSIN SYRUP",
+      "aliases": ["ดาทิสซิน ชนิดน้ำเชื่อม", "ดาทิสซิน ไซรัป"],
+      "lots": ["6601183"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังยาปลอมของยา DATISSIN SYRUP รุ่นการผลิต 6601183",
+      "url": "https://safetyalert.fda.moph.go.th/notification/datissin-6601183"
+    },
+    {
+      "id": "sidegra-a675033",
+      "name": "SIDEGRA 100 mg",
+      "aliases": ["ซิเดกรา 100 มิลลิกรัม", "ซิเดกรา 100 มก.", "ซิเดกร้า 100 มิลลิกรัม", "ซิเดกร้า 100 มก."],
+      "lots": ["A675033"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม Sidegra 100 mg รุ่นการผลิต A675033",
+      "url": "https://safetyalert.fda.moph.go.th/notification/sidegra-a675033"
+    },
+    {
+      "id": "datissin2lot",
+      "name": "DATISSIN SYRUP",
+      "aliases": ["ดาทิสซิน ชนิดน้ำเชื่อม", "ดาทิสซิน ไซรัป"],
+      "lots": ["6701145", "6601183"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม DATISSIN SYRUP จำนวน 2 รุ่นการผลิต",
+      "url": "https://safetyalert.fda.moph.go.th/notification/datissin2lot"
+    },
+    {
+      "id": "ozempic-1-mg",
+      "name": "OZEMPIC 1 mg",
+      "aliases": ["โอเซ็มพิค 1 มิลลิกรัม", "โอเซ็มพิค 1 มก."],
+      "lots": ["JS7A925"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอมของยา OZEMPIC 1 MG",
+      "url": "https://safetyalert.fda.moph.go.th/notification/ozempic-1-mg"
+    },
+    {
+      "id": "datissin",
+      "name": "DATISSIN SYRUP",
+      "aliases": ["ดาทิสซิน ชนิดน้ำเชื่อม", "ดาทิสซิน ไซรัป"],
+      "lots": ["6601183"],
+      "date": "2026-07-02",
+      "titleTh": "แจ้งเตือนเฝ้าระวังผลิตภัณฑ์ยาปลอม DATISSIN SYRUP รุ่นการผลิต 6601183",
+      "url": "https://safetyalert.fda.moph.go.th/notification/datissin"
+    }
+  ]
+}

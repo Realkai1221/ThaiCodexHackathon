@@ -1,7 +1,7 @@
 /* UI for check.html. The decision logic lives in claim-engine.js. */
 (() => {
   "use strict";
-  const { check, CATEGORY } = window.CBB_ENGINE;
+  const { check, noticeLabel, CATEGORY } = window.CBB_ENGINE;
   const DATA = window.CBB_DATA;
   const $ = id => document.getElementById(id);
 
@@ -19,10 +19,28 @@
   ];
   const ICON = { warning: "!", concern: "!", mismatch: "!", match: "✓", unknown: "?", quiet: "–", idle: "·" };
 
-  const said = $("said"), label = $("label"), card = $("resultCard");
+  const said = $("said"), label = $("label"), lot = $("lot"), card = $("resultCard");
   const listen = $("listenButton"), mic = $("micButton"), micStatus = $("micStatus");
   let current = null;
   let activeSample = null;
+  let notices = [], catalogRequest, online;
+  const lookup = $("noticeLookup");
+
+  function loadNotices() {
+    if (!catalogRequest) catalogRequest = fetch("./data/counterfeit-notices.json")
+      .then(response => {
+        if (!response.ok) throw Error("Notice index unavailable");
+        return response.json();
+      }).then(data => { notices = data.notices; return true; })
+      .catch(() => { catalogRequest = null; return false; });
+    return catalogRequest;
+  }
+  function cancelLookup() {
+    online?.abort();
+    online = null;
+    lookup.hidden = true;
+    lookup.replaceChildren();
+  }
 
   const dateEn = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const formatNumber = key => /^\d{13}$/.test(key) ? key.replace(/^(\d{2})(\d)(\d{5})(\d)(\d{4})$/, "$1-$2-$3-$4-$5") : key.replace(/^(\d+[A-Z])/, "$1 ");
@@ -74,7 +92,11 @@
     // 2. Product.
     const id = result.identity;
     const cat = id.category ? CATEGORY[id.category] : null;
-    if (id.record) {
+    if (result.notice) {
+      list.append(step("hit", "2", "Printed product and lot", el("span", { text: result.notice.name + " · " + result.lot })));
+    } else if (result.relatedNotice) {
+      list.append(step("miss", "2", "Related publication", el("span", { text: "A notice names " + result.relatedNotice.name + ". The lot on this pack is unverified." })));
+    } else if (id.record) {
       list.append(step("hit", "2", "Product identified",
         el("span", { text: id.record.name + " · " + id.record.nameTh + " — matched by " + (id.by === "number" ? "the number on the label" : "name") + "." }),
         cat ? el("span", null, chip(cat[0] + " · " + cat[1], "th")) : null));
@@ -116,13 +138,58 @@
     if (fromUser && window.matchMedia("(max-width: 859px)").matches) card.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
-  function run(fromUser) { render(check({ said: said.value, label: label.value }), fromUser); }
+  function run(fromUser) {
+    const result = check({ said: said.value, label: label.value, lot: lot.value }, notices);
+    render(result, fromUser);
+    return result;
+  }
+
+  async function submitCheck() {
+    cancelLookup();
+    const controller = new AbortController();
+    online = controller;
+    const loaded = await loadNotices();
+    if (controller.signal.aborted) return;
+    const result = run(true);
+    card.focus({ preventScroll: true });
+    const printed = noticeLabel(label.value, lot.value, notices);
+    const query = printed.product || printed.lot;
+    if (printed.conflict || !query || result.notice || (loaded && result.identity.record && result.source && !printed.lot && result.state !== "unknown")) return;
+    lookup.hidden = false;
+    const message = text => el("p", { text });
+    const link = (url, title) => el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: title });
+    const status = loaded ? "Searching the Thai FDA Safety Alert catalogue…" : "Local index unavailable. Searching the Thai FDA catalogue…";
+    lookup.replaceChildren(message(status));
+    const unavailable = () => lookup.replaceChildren(message("The Thai FDA search is unavailable. The online check is incomplete."),
+      link(window.NoticeSearch.searchUrl(query), "Retry at the Thai FDA ↗"));
+    const timeout = setTimeout(() => {
+      if (!controller.signal.aborted) { controller.abort(); unavailable(); }
+    }, 15000);
+    try {
+      const found = await window.NoticeSearch.search(query, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      const list = el("ul");
+      for (const item of found.notices) list.append(el("li", null, link(item.url, item.title), " · " + item.date));
+      const summary = found.notices.length ? "Official notices for review. Compare the medicine, strength and lot in each notice." :
+        found.total === 0 ? "The Thai FDA search returned no results. Authenticity is still unverified." :
+          "No qualifying counterfeit medicine notices appeared in the results reviewed. Authenticity is still unverified.";
+      lookup.replaceChildren(message(summary), list, link(found.url, "View all results at the Thai FDA ↗"));
+      if (found.examined < found.total) lookup.append(message("Reviewed the first " + found.examined + " of " + found.total + " FDA search results."));
+    } catch {
+      if (!controller.signal.aborted) unavailable();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 
   // Samples.
   function selectSample(sample, fromUser) {
+    clearTimeout(typing);
+    cancelLookup();
     activeSample = sample.id;
     said.value = sample.said;
     label.value = sample.label;
+    lot.value = "";
     for (const b of $("sampleList").children) {
       if (b.dataset.id === sample.id) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
     }
@@ -144,10 +211,10 @@
   };
 
   let typing;
-  for (const input of [said, label]) {
-    input.addEventListener("input", () => { clearSample(); clearTimeout(typing); typing = setTimeout(() => run(false), 350); });
+  for (const input of [said, label, lot]) {
+    input.addEventListener("input", () => { clearSample(); cancelLookup(); clearTimeout(typing); typing = setTimeout(() => run(false), 350); });
   }
-  $("checkForm").addEventListener("submit", event => { event.preventDefault(); clearTimeout(typing); run(true); card.focus({ preventScroll: true }); });
+  $("checkForm").addEventListener("submit", event => { event.preventDefault(); clearTimeout(typing); void submitCheck(); });
   said.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); $("checkForm").requestSubmit(); }
   });
@@ -211,6 +278,7 @@
         for (const r of event.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
         said.value = [before, finalText + interim].filter(Boolean).join(" ");
         clearSample();
+        cancelLookup();
         run(false);
       };
       recognizer.onerror = event => micIdle(event.error === "not-allowed" || event.error === "service-not-allowed"
@@ -272,4 +340,5 @@
   // Start from a linked case (?case=planty), otherwise idle.
   const linked = SAMPLES.find(s => s.id === new URLSearchParams(location.search).get("case"));
   if (linked) selectSample(linked, false); else run(false);
+  loadNotices().then(loaded => { if (loaded && !online) run(false); });
 })();

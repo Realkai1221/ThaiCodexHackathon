@@ -143,7 +143,41 @@
     drug: ["ยา", "Medicine"]
   };
 
-  function check(input) {
+  // Compare only the fields copied from one label. A lot mentioned in a sales
+  // pitch, a partial brand, or the name of a second product cannot identify a pack.
+  function noticeLabel(label, lot, notices) {
+    const clean = value => normalise(value).trim().replace(/\s+/g, " ");
+    const nameKey = value => clean(value).replace(/\s+/g, "");
+    let product = clean(label);
+    let printedLot = clean(lot);
+    const inline = product.match(/^(.*?)\s*(?:\b(?:lot|batch)(?:\s*(?:no\.?|number))?|รุ่น(?:การ|ที่)?ผลิต|เลขที่ผลิต)\s*[.:#-]?\s*([a-z0-9][a-z0-9./-]*)$/i);
+    if (inline) {
+      product = inline[1].replace(/[·,;\s]+$/, "");
+      if (printedLot && printedLot !== inline[2]) return { product, conflict: true };
+      printedLot = inline[2];
+    }
+    for (const notice of notices) {
+      for (const name of [notice.name, ...notice.aliases]) {
+        for (const listedLot of notice.lots) {
+          const value = clean(listedLot);
+          // Accept a bare lot at the end of an otherwise exact label, too.
+          const bare = product.endsWith(" " + value) && nameKey(product.slice(0, -value.length - 1)) === nameKey(name);
+          if (bare && printedLot && printedLot !== value) return { product: name, conflict: true };
+          if (bare || (nameKey(product) === nameKey(name) && printedLot === value)) {
+            return { product: name, lot: listedLot, notice };
+          }
+        }
+      }
+    }
+    const related = notices.find(n => [n.name, ...n.aliases].some(name => nameKey(name) === nameKey(product)));
+    return { product, lot: printedLot, related };
+  }
+
+  function noticeSource(notice) {
+    return { title: "Thai FDA counterfeit medicine notice", titleTh: "ประกาศยาปลอมจาก อย.", date: notice.date, url: notice.url };
+  }
+
+  function check(input, notices = []) {
     const said = String(input.said || "");
     const labelText = String(input.label || "");
     // Detect each field separately so label text never joins a spoken phrase.
@@ -163,6 +197,24 @@
       label: speech.label, identity: id, rule: null, matched: []
     };
     const set = fields => Object.assign(out, fields);
+
+    const printed = noticeLabel(labelText, input.lot, notices);
+    if (printed.notice) {
+      const { notice, lot } = printed;
+      return set({ state: "warning", notice, lot, matched: ["product", "lot"],
+        titleTh: "ชื่อและรุ่นผลิตตรงกับประกาศยาปลอม", titleEn: "Product and lot listed in a counterfeit notice",
+        detailTh: "อย. เผยแพร่ประกาศเกี่ยวกับ " + notice.name + " รุ่นการผลิต " + lot + " ตรวจเทียบฉลากกับรายละเอียดในประกาศ",
+        detailEn: "The Thai FDA notice lists " + notice.name + ", lot " + lot + ". Open the notice to compare the packaging and other identifying details.",
+        source: noticeSource(notice) });
+    }
+    if (printed.conflict || printed.related || (printed.lot && r?.kind !== "alert")) {
+      return set({ state: "unknown", relatedNotice: printed.related, source: printed.related ? noticeSource(printed.related) : null,
+        titleTh: "ยังยืนยันรุ่นการผลิตไม่ได้", titleEn: "Product and lot unverified",
+        detailTh: "ตรวจชื่อยา ความแรง และรุ่นการผลิตบนฉลากเดียวกัน",
+        detailEn: printed.conflict ? "The entered lot numbers differ. Check the lot on the pack." :
+          printed.related ? "There is a notice for this medicine. Compare the strength, lot and packaging details in the original publication." :
+          "Check the product name, strength and lot against the original publication. A missing record cannot establish authenticity." });
+    }
 
     if (!said.trim() && !labelText.trim()) {
       return set({ state: "idle", titleTh: "พร้อมตรวจ", titleEn: "Ready to check",
@@ -222,6 +274,11 @@
         detailEn: "The product is identified, but the reviewed records do not cover this claim. Check the FDA number on the FDA website before buying." });
     }
 
+    if (!said.trim() && labelText.trim() && !r && !speech.reason) {
+      return set({ state: "unknown", titleTh: "ยังยืนยันฉลากนี้ไม่ได้", titleEn: "Label unverified",
+        detailTh: "ยังไม่พบข้อมูลที่ยืนยันสินค้าตามฉลากนี้",
+        detailEn: "The reviewed records do not establish a finding for this label." });
+    }
     if (speech.reason) {
       const why = { negation: ["ประโยคนี้เป็นการปฏิเสธ จึงไม่นับเป็นคำอ้าง", "The sentence is negated, so it is not a claim."],
         question: ["ประโยคนี้เป็นคำถาม จึงไม่นับเป็นคำอ้าง", "The sentence is a question, so it is not a claim."],
@@ -231,7 +288,7 @@
     return out;
   }
 
-  const api = { check, detectClaims, identify, normalise, CATEGORY, CLAIMS };
+  const api = { check, detectClaims, identify, normalise, noticeLabel, CATEGORY, CLAIMS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CBB_ENGINE = api;
 })(typeof window !== "undefined" ? window : globalThis);

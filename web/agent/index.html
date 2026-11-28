@@ -13,7 +13,8 @@ header { border-bottom:1px solid var(--line); } .wrap { width:min(1172px,100%); 
 header .wrap { display:flex; align-items:center; gap:12px; height:68px; }
 .mark { width:38px; height:38px; border-radius:11px; background:var(--teal); color:var(--lime); display:grid; place-items:center; font-weight:800; }
 .brand strong { display:block; font:700 17px var(--thai); } .brand span { font-size:12px; color:var(--slate); font-weight:600; }
-.tag { margin-left:auto; font:600 10px var(--mono); letter-spacing:1px; color:var(--slate); }
+.agent-nav { margin-left:auto; font-size:14px; font-weight:650; }
+.agent-nav a { color:var(--teal); text-underline-offset:3px; }
 h1 { margin:34px 0 6px; font-size:clamp(36px,4.6vw,60px); letter-spacing:-.06em; line-height:1.05; font-weight:650; }
 h1 em { font-family:"Instrument Serif","Iowan Old Style",Georgia,serif; font-weight:500; }
 .lead { margin:0 0 24px; color:var(--slate); max-width:70ch; line-height:1.5; } .lead b { display:block; font:600 18px var(--thai); color:var(--ink); }
@@ -57,7 +58,7 @@ textarea { min-height:70px; resize:vertical; }
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="mark">✓</span><span class="brand"><strong>เช็กก่อนซื้อ</strong><span>Check before buying</span></span><span class="tag">AI PRODUCT INVESTIGATOR · LOCAL</span></div></header>
+<header><div class="wrap"><span class="mark">✓</span><span class="brand"><strong>เช็กก่อนซื้อ</strong><span>Check before buying</span></span><nav class="agent-nav" aria-label="Site navigation"><a href="/site/notices.html" target="_blank" rel="noopener">Medicine notices ↗</a></nav></div></header>
 <main class="wrap">
   <h1>Is this product <em>what they say?</em></h1>
   <p class="lead"><b>ส่งภาพจากไลฟ์ขายของ ให้ AI อ่านฉลาก ค้นข้อมูลจาก อย. แล้วบอกว่าพบอะไร</b>Give the agent a frame from the shopping video and what the seller said. It reads the label, checks reviewed Thai records, searches official Thai FDA sites, and shows every step.</p>

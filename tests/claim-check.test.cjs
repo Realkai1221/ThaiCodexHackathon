@@ -57,3 +57,38 @@ test("a label match names only the matched details", () => {
   assert.deepEqual(r.matched, ["ingredient", "strength", "registration"]);
   assert.match(r.detailEn, /only/);
 });
+
+const { notices } = require("../dist/data/counterfeit-notices.json");
+test("every reviewed product and lot pair links a publication covering that formulation", () => {
+  for (const notice of notices) {
+    for (const lot of notice.lots) {
+      const result = check({ label: notice.name, lot }, notices);
+      assert.equal(result.state, "warning", notice.name + " " + lot);
+      assert.deepEqual(result.matched, ["product", "lot"]);
+      assert.ok(notices.some(n => n.name === notice.name && n.lots.includes(lot) && n.url === result.source.url));
+      assert.equal(result.source.date, result.notice.date);
+    }
+  }
+});
+
+test("an explicit or trailing lot and Thai digits identify the same notice", () => {
+  for (const label of ["SIDEGRA 100 mg LOT No. A665200", "SIDEGRA 100mg A665200", "ซิเดกรา ๑๐๐ มก. รุ่นการผลิต A๖๖๕๒๐๐"]) {
+    const result = check({ label }, notices);
+    assert.equal(result.notice?.name, "SIDEGRA 100 mg");
+    assert.equal(result.lot, "A665200");
+  }
+});
+
+test("a different strength, partial lot, mixed labels, speech or a registration alone cannot identify counterfeit stock", () => {
+  for (const input of [
+    { label: "Cialis 100 mg", lot: "05668" }, { label: "Cialis", lot: "05668" },
+    { label: "Cialis 20 mg", lot: "5668" }, { label: "SIDEGRA 100 mg", lot: "A6652000" },
+    { label: "SIDEGRA 100 mg LOT A665200", lot: "A665201" },
+    { label: "SIDEGRA 100 mg / ALLERGIN SYRUP", lot: "A665200" },
+    { said: "SIDEGRA 100 mg lot A665200", label: "" }, { label: "1A 435/56" },
+    { label: "PACMADOL 50 mg", lot: "1234" }, { label: "SIDEGRA 100 mg" }
+  ]) {
+    const result = check(input, notices);
+    assert.ok(!["warning", "match"].includes(result.state), JSON.stringify(input));
+  }
+});

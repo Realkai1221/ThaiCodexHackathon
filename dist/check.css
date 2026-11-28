@@ -183,3 +183,22 @@
   .mic[aria-pressed="true"] { animation: none; }
   .result.flash .sign { animation: none; }
 }
+
+#lot { width: min(100%, 18rem); padding: 10px 14px; border: 1px solid #4d6b5c; border-radius: 10px; background: #0b2420; color: #f6fbf2; }
+#lot:focus-visible { outline-color: var(--lime); }
+.notice-lookup { margin: 12px 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; line-height: 1.5; }
+.notice-lookup ul { margin: 8px 0; padding-inline-start: 20px; }
+.notice-lookup a, .notice-tools a, .notice-rows a { color: var(--teal); font-weight: 650; text-underline-offset: 3px; }
+.notices-page .intro h1 { max-width: 18ch; }
+.notice-tools { display: flex; align-items: end; flex-wrap: wrap; gap: 16px 34px; padding: 16px 0; }
+.notice-tools .library-search { display: grid; gap: 6px; width: min(100%, 410px); max-width: 100%; }
+.notice-tools .library-search input { padding-left: 12px; }
+.notice-coverage { max-width: 76ch; font-size: 14px; line-height: 1.6; color: var(--slate); }
+#noticeCount { margin: 26px 0 10px; font: 600 13px var(--mono); }
+.notice-rows { margin-bottom: 50px; border-top: 2px solid var(--teal); }
+.notice-rows article { display: grid; grid-template-columns: 9rem 1fr auto; align-items: baseline; gap: 16px; padding: 19px 4px; border-bottom: 1px solid var(--line); }
+.notice-rows article h2 { font-size: 18px; }
+.notice-rows article p, .notice-rows time { color: var(--slate); font-size: 14px; line-height: 1.65; }
+@media (max-width: 685px) {
+  .notice-rows article { grid-template-columns: 1fr; gap: 5px; }
+}

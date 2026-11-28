@@ -5,6 +5,7 @@
 """
 
 import json
+import mimetypes
 import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,7 @@ from .agent import DEFAULT_MODEL, AgentError, investigate
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE_DIR = ROOT / "web" / "agent"
+SITE_DIR = ROOT / "dist"
 SAMPLES = {f"scene-{i}.jpg": ROOT / "dist" / "media" / f"scene-{i}.jpg" for i in (1, 2, 3)}
 EXTENSION_ORIGIN = re.compile(r"chrome-extension://[a-p]{32}")
 MAX_BODY = 9 * 1024 * 1024
@@ -68,6 +70,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/health":
             return self._send(200, {"status": "ready", "model": os.environ.get("AGENT_MODEL", DEFAULT_MODEL),
                                     "key": bool(os.environ.get("OPENAI_API_KEY"))})
+        if path.startswith("/site/"):
+            file = (SITE_DIR / path.removeprefix("/site/")).resolve()
+            if file.is_relative_to(SITE_DIR) and file.is_file():
+                return self._send(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream")
+            return self._send(404, {"detail": "Not found."})
         if path.startswith("/agent/samples/") and path.rsplit("/", 1)[1] in SAMPLES:
             return self._send(200, SAMPLES[path.rsplit("/", 1)[1]].read_bytes(), "image/jpeg")
         name = path[len("/agent/"):] or "index.html" if path.startswith("/agent/") else None

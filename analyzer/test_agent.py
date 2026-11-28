@@ -13,9 +13,10 @@ from analyzer import agent, agent_api
 IMAGE = "data:image/jpeg;base64,/9j/4AAQ"
 
 
-def seen(name="", brand="", form="unknown", sold_as="unknown", numbers=(), ingredients=(), claims=()):
+def seen(name="", brand="", form="unknown", sold_as="unknown", numbers=(), ingredients=(), claims=(), lots=()):
     return {"product_name": name, "brand": brand, "product_form": form, "sold_as": sold_as,
-            "printed_numbers": list(numbers), "ingredients": [{"name": n, "strength": s} for n, s in ingredients],
+            "printed_numbers": list(numbers), "printed_lots": list(lots),
+            "ingredients": [{"name": n, "strength": s} for n, s in ingredients],
             "claims": [{"quote": q, "type": t} for q, t in claims], "label_legible": True, "notes": ""}
 
 
@@ -38,13 +39,50 @@ class Rules(unittest.TestCase):
         r = run(seen(numbers=["10-1-26261-5-0252"]))
         self.assertEqual((r["state"], r["record"], r["matchedBy"]), ("warning", "black-magic-plus", "number"))
 
+    def test_counterfeit_notices_resolve_only_exact_product_and_lot_locally(self):
+        search = mock.Mock(side_effect=AssertionError("an exact local match must skip web search"))
+        for name, lot in [("ALLERGIN SYRUP", "L2511035"), ("SIDEGRA 100 mg", "A665200")]:
+            with self.subTest(name=name):
+                r = agent.investigate(IMAGE, api_key="test", identify_fn=lambda *a: seen(name, lots=[lot]),
+                                      search_fn=search)
+                self.assertEqual((r["state"], r["matchedBy"]), ("warning", "product and lot"))
+                self.assertIn(lot, r["detailEn"])
+                self.assertIn("safetyalert.fda.moph.go.th", r["sources"][0]["url"])
+                self.assertTrue(r["sources"][0]["date"])
+        search.assert_not_called()
+
+    def test_partial_counterfeit_identifiers_search_without_issuing_a_brand_wide_warning(self):
+        page = "Thai FDA notice for SIDEGRA 100 mg, lot A665200."
+        for name, lots in [("SIDEGRA 100 mg", []), ("SIDEGRA 100 mg", ["A6652001"]),
+                           ("SIDEGRA 100 mg", ["A665200", "XX"]), ("SIDEGRA 50 mg", ["A665200"]),
+                           ("SIDEGRA", ["A665200"])]:
+            with self.subTest(name=name, lots=lots):
+                search = mock.Mock(return_value={"finding": "WARNING", "en": "Official warning", "th": "",
+                                                 "citations": [{"url": "https://safetyalert.fda.moph.go.th/notification/sidegra-a665200"}]})
+                r = agent.investigate(IMAGE, transcript="The lot is A665200", api_key="test",
+                                      identify_fn=lambda *a: seen(name, brand="SIDEGRA", sold_as="medicine", lots=lots),
+                                      search_fn=search, fetch=lambda _: page)
+                search.assert_called_once()
+                self.assertEqual(r["state"], "unknown")
+                self.assertTrue(r["sources"])
+
+    def test_counterfeit_web_page_naming_an_unindexed_brand_needs_scope_review(self):
+        cite = {"finding": "WARNING", "en": "FDA warned", "th": "", "citations": [
+            {"url": "https://safetyalert.fda.moph.go.th/notification/example", "title": "Notice"}]}
+        r = run(seen("Example Medicine", sold_as="medicine"), search=cite,
+                page="Thai FDA counterfeit alert for Example Medicine, for lot ABC123.")
+        self.assertEqual(r["state"], "unknown")
+        self.assertEqual(r["sources"][0]["url"], cite["citations"][0]["url"])
+
     def test_registration_match_and_mismatch(self):
         ok = run(seen("SARA", form="tablet_or_capsule", sold_as="medicine", numbers=["1A 821/43"],
                       ingredients=[("Paracetamol", "500 mg")]))
         self.assertEqual(ok["state"], "match")
+        self.assertIn("skipped", ok["steps"][2])
         self.assertIn("not that this pack is genuine", ok["detailEn"])
         bad = run(seen("SARA", numbers=["1A 821/43"], ingredients=[("Paracetamol", "1000 mg")]))
         self.assertEqual(bad["state"], "mismatch")
+        self.assertIn("skipped", bad["steps"][2])
 
     def test_supplement_number_sold_as_medicine(self):
         r = run(seen("Herbal capsules", form="tablet_or_capsule", sold_as="medicine", numbers=["12-1-00000-1-0000"],
@@ -98,6 +136,7 @@ class Server(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.server.shutdown()
+        cls.server.server_close()
 
     def call(self, path, body=None, origin=None):
         headers = {"Content-Type": "application/json", **({"Origin": origin} if origin else {})}
@@ -113,6 +152,14 @@ class Server(unittest.TestCase):
         self.assertEqual(self.call("/agent/samples/scene-2.jpg")[0], 200)
         self.assertEqual(self.call("/agent/../agent.py")[0], 404)
         self.assertEqual(json.loads(self.call("/health")[1])["status"], "ready")
+
+    def test_medicine_notices_link_and_shared_assets(self):
+        self.assertIn(b'href="/site/notices.html"', self.call("/agent/")[1])
+        for asset in ("notices.html", "notices.js", "styles.css", "check.css", "check.html", "index.html"):
+            self.assertEqual(self.call("/site/" + asset)[0], 200, asset)
+        data = json.loads(self.call("/site/data/counterfeit-notices.json")[1])
+        self.assertIn("allergin-syrup-l2511035", [n["id"] for n in data["notices"]])
+        self.assertEqual(self.call("/site/../analyzer/agent.py")[0], 404)
 
     def test_investigate_route(self):
         with mock.patch.object(agent_api, "investigate", return_value={"state": "quiet"}):
