@@ -28,6 +28,8 @@ SAMPLE_RATE = 48_000
 WINDOW_MS = 6_500
 STRIDE_MS = 4_000
 LABEL_INTERVAL_MS = 500
+PROGRESS_PATH = "/api/clips/progress"
+PROGRESS = {}  # Job id from the page -> phase and windows checked, while that clip is checked.
 
 
 def windows(duration_ms):
@@ -241,8 +243,24 @@ async def cancel_on_disconnect(request, scope):
             return
 
 
+@router.get(PROGRESS_PATH)
+async def clip_progress(job: str = ""):
+    return PROGRESS.get(job, {"phase": "waiting"})
+
+
 @router.post(CLIP_PATH)
-async def analyze_upload(request: Request, video: UploadFile, start: Annotated[int, Form(ge=0)] = 0):
+async def analyze_upload(request: Request, video: UploadFile, start: Annotated[int, Form(ge=0)] = 0,
+                         job: Annotated[str, Form(max_length=64)] = ""):
+    progress = {"phase": "reading", "checked": 0, "total": 0}
+    if job:
+        PROGRESS[job] = progress
+    try:
+        return await check_upload(request, video, start, progress)
+    finally:
+        PROGRESS.pop(job, None)
+
+
+async def check_upload(request, video, start, progress):
     if not video.size:
         raise HTTPException(422, "Choose a non-empty MP4 in the video field.")
     if video.size > MAX_CLIP_BYTES:
@@ -251,17 +269,19 @@ async def analyze_upload(request: Request, video: UploadFile, start: Annotated[i
         duration_ms, segments, samples, labels, offset_ms = await run_in_threadpool(decode_clip, video.file, start)
     except InvalidCapture as exc:
         raise HTTPException(422, str(exc)) from exc
+    progress.update(phase="checking", total=len(segments))
 
     async with create_task_group() as tasks:
         tasks.start_soon(cancel_on_disconnect, request, tasks.cancel_scope)
         response = await check_clip_windows(request.app.state.checker, duration_ms, segments, samples, labels,
-                                            offset_ms)
+                                            offset_ms, progress)
         tasks.cancel_scope.cancel()  # Stop listening once the report is ready.
         return response
     return Response(status_code=499)  # Client closed the request.
 
 
-async def check_clip_windows(checker, duration_ms, segments, samples, labels, offset_ms=0):
+async def check_clip_windows(checker, duration_ms, segments, samples, labels, offset_ms=0, progress=None):
+    progress = {} if progress is None else progress
     # Times in the report are positions in the uploaded video, so replay works for any minute.
     report = {"durationMs": duration_ms, "offsetMs": offset_ms, "checkedWindows": 0,
               "totalWindows": len(segments), "findings": []}
@@ -286,6 +306,7 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels, of
             return JSONResponse(report, status_code=code, headers=headers)
 
         report["checkedWindows"] += 1
+        progress["checked"] = report["checkedWindows"]
         if finding["state"] == "quiet":
             continue
         if findings and start + offset_ms < findings[-1]["endMs"] and finding_key(finding) == finding_key(findings[-1]):
@@ -296,6 +317,7 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels, of
             findings.append({**finding, "startMs": start + offset_ms, "endMs": end + offset_ms})
     if not any(item["state"] == "match" and (item.get("source") or {}).get("url") == SARA_RECORD["url"]
                for item in findings):
+        progress["phase"] = "labels"
         try:
             comparison = await compare_upload_frames(checker, duration_ms, labels)
         except Exception as exc:

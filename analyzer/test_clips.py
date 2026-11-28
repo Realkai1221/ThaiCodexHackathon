@@ -152,3 +152,27 @@ class ClipUploadTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(size=size), self.assertRaises(HTTPException) as caught:
                 await analyze_upload(None, UploadFile(io.BytesIO(), size=size))
             self.assertEqual(caught.exception.status_code, expected)
+
+
+class ClipProgressTests(unittest.IsolatedAsyncioTestCase):
+    async def test_progress_counts_checked_windows_and_is_cleared(self):
+        from analyzer.clips import PROGRESS, clip_progress
+        seen = []
+
+        async def check_window(**_):
+            seen.append(dict(await clip_progress("job-1")))
+            return {"state": "quiet"}
+
+        checker = SimpleNamespace(check_window=check_window)
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(checker=checker)),
+                                  receive=asyncio.Event().wait)
+        segments = windows(10_000)
+        labels = {time: b"jpeg" for start, end in segments for time in label_times(start, end)}
+        decoded = (10_000, segments, np.zeros(10 * SAMPLE_RATE), labels, 0)
+        with io.BytesIO(b"mp4") as data, patch("analyzer.clips.decode_clip", return_value=decoded), \
+                patch("analyzer.clips.encode_window", return_value=b"opus"):
+            await analyze_upload(request, UploadFile(data, filename="clip.mp4", size=3), job="job-1")
+        self.assertEqual([(s["phase"], s["checked"], s["total"]) for s in seen],
+                         [("checking", 0, 3), ("checking", 1, 3), ("checking", 2, 3)])
+        self.assertNotIn("job-1", PROGRESS)
+        self.assertEqual(await clip_progress("job-1"), {"phase": "waiting"})

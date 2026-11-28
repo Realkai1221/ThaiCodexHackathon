@@ -5,6 +5,9 @@ const video = document.getElementById("preview");
 const emptyPreview = document.getElementById("empty-preview");
 const check = document.getElementById("check");
 const status = document.getElementById("status");
+const progressBox = document.getElementById("progress");
+const progressBar = document.getElementById("progress-bar");
+const progressText = document.getElementById("progress-text");
 const error = document.getElementById("error");
 const results = document.getElementById("results");
 const resultsTitle = document.getElementById("results-title");
@@ -20,6 +23,8 @@ let selected;
 let selectedSample;
 let reportOnScreen;
 let statusMessage;
+let progressMessage;
+let progressTimer;
 let errorMessage;
 let previewUrl;
 let request;
@@ -36,6 +41,50 @@ function renderMessages() {
   status.textContent = typeof statusValue === "function" ? statusValue(statusMessage.params) : statusValue || "";
   error.textContent = errorMessage ? [errorMessage.range, messages[errorMessage.key]].filter(Boolean).join(" · ") : "";
   error.hidden = !errorMessage;
+  renderProgress();
+}
+
+function renderProgress() {
+  progressBox.hidden = !progressMessage;
+  if (!progressMessage) return;
+  const { key, value, params } = progressMessage;
+  if (value === undefined) progressBar.removeAttribute("value");
+  else progressBar.value = value;
+  const text = copy()[key];
+  progressText.textContent = typeof text === "function" ? text(params) : text || "";
+}
+
+function setProgress(key, value, params) {
+  progressMessage = key ? { key, value, params } : null;
+  renderProgress();
+}
+
+// The analyzer reports each checked passage. Uploading has no count, so the bar slides until it starts.
+function trackProgress(job, size) {
+  stopProgress();
+  setProgress("uploading", undefined, { size: size >= 1e9 ? (size / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(size / 1e6)) + " MB" });
+  if (typeof window.setInterval !== "function") return;
+  const timer = window.setInterval(async () => {
+    try {
+      const response = await fetch("/api/clips/progress?job=" + job, { cache: "no-store" });
+      const state = await response.json();
+      if (progressTimer !== timer) return;
+      if (state.phase === "reading") setProgress("reading", 4);
+      else if (state.phase === "checking" && state.total > 0) {
+        setProgress("checkingWindow", 8 + 87 * state.checked / state.total,
+          { n: Math.min(state.checked + 1, state.total), total: state.total });
+      } else if (state.phase === "labels") setProgress("comparing", 97);
+    } catch {
+      // The final result reports any failure.
+    }
+  }, 500);
+  progressTimer = timer;
+}
+
+function stopProgress() {
+  if (progressTimer !== undefined) window.clearInterval(progressTimer);
+  progressTimer = undefined;
+  setProgress();
 }
 
 function setStatus(key, params) {
@@ -68,6 +117,7 @@ function resetSelection() {
   sampleLoad = undefined;
   request?.abort();
   request = undefined;
+  stopProgress();
   selected = undefined;
   selectedSample = undefined;
   checkWhenReady = false;
@@ -365,8 +415,11 @@ async function checkSelected() {
   showError();
   clearFindings();
   const data = new FormData();
+  const job = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   data.append("video", selected);
   data.append("start", String(startMs));
+  data.append("job", job);
+  trackProgress(job, selected.size);
   try {
     const response = await fetch("/api/clips/analyze", { method: "POST", body: data, signal: current.signal });
     const payload = await response.json().catch(() => null);
@@ -392,6 +445,7 @@ async function checkSelected() {
   } finally {
     if (request === current) {
       request = undefined;
+      stopProgress();
       check.disabled = Boolean(video.error);
     }
   }

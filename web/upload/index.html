@@ -59,6 +59,12 @@
           </label>
           <p class="muted" id="upload-limit" data-en="Up to 2 GB. Longer videos are checked one minute at a time from the playhead.">ไม่เกิน 2 GB วิดีโอที่ยาวกว่า 1 นาทีจะตรวจทีละ 1 นาทีนับจากตำแหน่งที่เล่น</p>
           <button id="check" type="submit" disabled data-en="Check clip">ตรวจคลิป</button>
+          <div id="progress" class="progress" hidden>
+            <progress id="progress-bar" max="100" aria-labelledby="progress-text"></progress>
+            <p id="progress-text"></p>
+          </div>
+          <p id="status" role="status" aria-atomic="true"></p>
+          <p id="error" role="alert" hidden></p>
         </form>
         <section class="samples ad-reviews" aria-labelledby="ads-heading">
           <h2 id="ads-heading" data-en="Check a real Thai advertisement">ลองตรวจโฆษณาจริงของไทย</h2>
@@ -123,8 +129,6 @@
             </div>
           </details>
         </div>
-        <p id="status" role="status" aria-atomic="true"></p>
-        <p id="error" role="alert" hidden></p>
       </section>
     </div>
 
