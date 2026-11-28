@@ -1,8 +1,10 @@
 # ชัวร์ก่อน (SureKon)
 
-**[Open SureKon](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Watch the Chrome extension in action](https://realkai1221.github.io/ThaiCodexHackathon/#extension) · [Explore the case archive](https://realkai1221.github.io/ThaiCodexHackathon/#ads)
+**[Open SureKon on Vercel](https://surekon-judges.vercel.app/)** — the main demo for judges. Choose **Check a video** to try an MP4 without signing in.
 
 [Watch the SureKon pitch on YouTube](https://youtu.be/4t8VDLEKfoU)
+
+[Watch the Chrome extension in action](https://surekon-judges.vercel.app/#extension) · [Explore the case archive](https://surekon-judges.vercel.app/#ads)
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
