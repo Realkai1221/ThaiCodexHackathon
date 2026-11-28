@@ -1,6 +1,7 @@
 # ชัวร์ก่อน (SureKon)
 
-**[Open SureKon on Vercel](https://surekon-judges.vercel.app/)** — the main demo for judges. Choose **Check a video** to try an MP4 without signing in.
+- **[Vercel](https://surekon-judges.vercel.app/)** — Main demo for judges. Choose **Check a video** to try an MP4 without signing in.
+- **[GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/)** — Alternate site with the Chrome extension demo and case archive.
 
 [Watch the SureKon pitch on YouTube](https://youtu.be/4t8VDLEKfoU)
 
