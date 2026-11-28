@@ -35,6 +35,7 @@ class TextAnalysisTests(unittest.TestCase):
     def test_unreadable_product_keeps_guidance_without_product_alert(self):
         result = self.check_claim("This cream treats joint disease.")
         self.assertEqual(result["status"], "unclear")
+        self.assertEqual(result["verdict"], "regulatory_concern")
         self.assertTrue(result["needs_clearer_product"])
         self.assertNotIn("source_url", result)
         self.assertEqual(len(result["regulatory_comparisons"]), 3)
@@ -73,6 +74,7 @@ class TextAnalysisTests(unittest.TestCase):
             with self.subTest(text=text):
                 result = self.check_claim(text=text, label_text="Planty Life")
                 self.assertEqual(result["status"], "no_claim")
+                self.assertEqual(result["verdict"], "no_health_claim")
                 self.assertEqual(result["claims"], [])
 
     def test_multiple_claims_get_independent_comparisons(self):
@@ -111,6 +113,40 @@ class TextAnalysisTests(unittest.TestCase):
         self.assertEqual(result["status"], "unverified")
         self.assertNotIn("source_url", result)
         self.assertEqual(len(result["regulatory_comparisons"]), 3)
+
+    def test_model_generic_thai_product_uses_supplied_label_for_verdict(self):
+        quote = "ครีมตัวนี้รักษาโรคข้อได้"
+        for model_product, text, expected_product, expected_status, expected_verdict in (
+            ("ครีมตัวนี้", "Planty Life", "Planty Life", "warning", "official_warning"),
+            ("ครีม ตัว นี้", "Planty Life", "Planty Life", "warning", "official_warning"),
+            ("Planty Life", "Planty Life", "Planty Life", "warning", "official_warning"),
+            ("ครีมตัวนี้", "", None, "unclear", "regulatory_concern"),
+            ("ครีมตัวนี้", "Product: Blue River", "Blue River", "unverified", "regulatory_concern"),
+        ):
+            with self.subTest(model_product=model_product, text=text):
+                extracted = {"claims": [{
+                    "field": "transcript", "quote": quote, "claim_type": "bone_joint_claim",
+                    "product": model_product, "product_type": "cosmetic",
+                }]}
+                response = {"choices": [{
+                    "finish_reason": "stop", "message": {"content": json.dumps(extracted)},
+                }]}
+                with (
+                    patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=True),
+                    patch("analyzer.text_analysis.request.urlopen",
+                          return_value=io.BytesIO(json.dumps(response).encode())),
+                ):
+                    result = self.check_claim(transcript=quote, text=text)
+                self.assertEqual(result["product"], expected_product)
+                self.assertEqual(result["status"], expected_status)
+                self.assertEqual(result["verdict"], expected_verdict)
+                self.assertEqual(result["claims"][0]["verdict"], expected_verdict)
+                self.assertEqual(result.get("source_date"), "2026-11-24" if expected_status == "warning" else None)
+
+    def test_insufficient_evidence_without_applicable_guidance(self):
+        result = self.check_claim(text="Blue River cream moisturizes skin.")
+        self.assertEqual(result["status"], "unverified")
+        self.assertEqual(result["verdict"], "insufficient_evidence")
 
     def test_provider_failure_does_not_return_a_regulatory_result(self):
         with (

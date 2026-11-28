@@ -11,7 +11,7 @@ For text-only use without the speech and OCR models, run `python -m analyzer.tex
 ```sh
 curl -sS http://127.0.0.1:8766/analyze/text \
   -H 'Content-Type: application/json' \
-  --data '{"transcript":"ครีมตัวนี้รักษาโรคข้อได้","text":"Planty Life"}'
+  --data '{"transcript":"ครีมตัวนี้รักษาโรคข้อได้","text":"Planty Life"}' | python3 -m json.tool --no-ensure-ascii
 ```
 
 - `transcript` is the spoken content, up to 4,000 characters.
@@ -22,7 +22,16 @@ curl -sS http://127.0.0.1:8766/analyze/text \
 
 `status` is `warning` for a matching product-specific alert, `unverified` for a named product without a matching alert, `unclear` when a health claim is detected but its product identity is missing, or `no_claim` when no promotional health claim was detected. Invalid requests return a JSON error with a non-2xx HTTP status.
 
-The top-level result is the highest-priority finding, with `warning` first. The `claims` array includes up to 12 results with input quotes and the field each came from. The top-level `transcript` echoes the supplied transcript. The product-specific source fields appear with the dated Planty Life finding. Each applicable entry in `regulatory_comparisons` gives the jurisdiction, authority, source link and date when available, and bilingual regulatory context.
+Use `verdict` for the claim outcome and `verdict_th` or `verdict_en` for display. The text endpoint returns:
+
+| Verdict | Meaning |
+| --- | --- |
+| `official_warning` | A reviewed official alert covers the product and claim. |
+| `regulatory_concern` | The claim raises a concern under applicable guidance, with no matching product-specific warning in the catalog. |
+| `insufficient_evidence` | The reviewed catalog lacks enough evidence to verify the claim. |
+| `no_health_claim` | The input contains no detected promotional health claim. |
+
+The top-level result is the highest-priority finding, with official warnings first and regulatory concerns next. The `claims` array includes up to 12 results with input quotes and the field each came from. The top-level `transcript` echoes the supplied transcript. The product-specific source fields appear with the dated Planty Life finding. Each applicable entry in `regulatory_comparisons` gives the jurisdiction, authority, source link and date when available, and bilingual regulatory context.
 
 The reviewed guidance covers treatment and prevention claims for cosmetics and dietary supplements in Thailand, the United States, and the United Kingdom. The existing media endpoint continues to handle the SARA ingredient-and-strength demonstration. General regulatory comparisons describe the marketing claim in the supplied text. Their applicability depends on the stated or inferred product category.
 
