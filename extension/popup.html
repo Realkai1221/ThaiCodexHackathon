@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>เช็กก่อนซื้อ · Check before buying</title>
   <link rel="stylesheet" href="popup.css">
+  <script defer src="copy.js"></script>
   <script defer src="popup.js"></script>
 </head>
 <body>
@@ -31,6 +32,14 @@
       <p id="findingDetail"></p>
       <a id="source" target="_blank" rel="noopener noreferrer" hidden></a>
     </section>
+    <details>
+      <summary>แป้นพิมพ์ลัด · <span lang="en">Keyboard shortcuts</span></summary>
+      <dl class="shortcuts">
+        <dt>ไปยังป้าย · <span lang="en">Focus sign</span></dt><dd><kbd id="focusKey"></kbd></dd>
+        <dt>หยุดตรวจ · <span lang="en">Stop checking</span></dt><dd><kbd id="stopKey"></kbd></dd>
+      </dl>
+      <a href="chrome://extensions/shortcuts" target="_blank" rel="noopener noreferrer">เปลี่ยนปุ่มลัด · <span lang="en">Change shortcuts</span> ↗</a>
+    </details>
     <details id="setup">
       <summary><span lang="en">Local analyzer setup</span></summary>
       <p lang="en">Start the local analyzer before checking a stream.</p>

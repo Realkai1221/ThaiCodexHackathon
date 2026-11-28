@@ -83,6 +83,55 @@ test("the badge mask aligns with the viewport inside Chrome's letterboxed frame"
   assert.ok(sourceY + top <= 93 && sourceY + top + height >= 130);
 });
 
+test("zoom preserves the finding, discards mixed-layout windows, and still detects the next product", async () => {
+  let time = 0, shade = 0;
+  const layout = {
+    viewport: { width: 1280, height: 800 },
+    videoRect: { x: 0.1, y: 0.2, width: 0.5, height: 0.4 },
+    overlayRect: { x: 0.1, y: 0.1, width: 0.2, height: 0.08 }
+  };
+  const notifications = [];
+  const pixels = { drawImage() {}, fillRect() {},
+    getImageData: () => ({ data: new Uint8ClampedArray(64 * 36 * 4).fill(shade) }) };
+  const recorder = loadRecorder({
+    getElementById: () => ({ videoWidth: 1280, videoHeight: 800, readyState: 4 }),
+    createElement: () => ({ getContext: () => pixels })
+  }, { sendMessage: async message => {
+    if (message.type === "GET_LAYOUT") return layout;
+    notifications.push(message);
+  } });
+  recorder.performance = { now: () => time };
+  const warning = { state: "warning" };
+  const window = { state: "recording", stop() { this.state = "inactive"; } };
+  const session = { id: "test", generation: 1, recorders: new Set([window]), request: new AbortController(),
+    pending: {}, finding: warning, findingExpires: 20000 };
+  assert.equal(await recorder.checkScene(session), true);
+  time = 2000;
+  layout.viewport = { width: 640, height: 400 };
+  layout.videoRect = { x: 0.08, y: 0.32, width: 0.80, height: 0.45 };
+  shade = 255;
+  assert.equal(await recorder.checkScene(session), false);
+  assert.equal(window.state, "inactive");
+  assert.equal(session.request.signal.aborted, true);
+  assert.equal(session.pending, null);
+  assert.equal(session.generation, 2);
+  assert.equal(session.findingExpires, 20000);
+  assert.equal(notifications.at(-1).finding, warning);
+  assert.equal(session.overlayHistory.length, 0);
+  time = 2600;
+  assert.equal(await recorder.checkScene(session), false);
+  time = 3400;
+  assert.equal(await recorder.checkScene(session), true);
+  assert.equal(session.finding, warning);
+  // Scrolling shifts the player within an unchanged viewport; cut detection stays active.
+  time = 4100;
+  layout.videoRect.y -= 0.1;
+  shade = 80;
+  assert.equal(await recorder.checkScene(session), false);
+  assert.equal(notifications.at(-1).type, "CLEAR");
+  assert.equal(session.finding, null);
+});
+
 test("a busy analyzer and a late reply from the previous product leave capture running", async () => {
   const findings = [];
   let completeRequest;
@@ -149,4 +198,94 @@ test("an old sign expires while a newer analysis is outstanding", async () => {
   clearTimeout(session.tick);
   assert.deepEqual(notifications, ["CLEAR"]);
   assert.equal(session.findingExpires, 0);
+});
+
+test("a single spoken claim stays in the worker through quiet windows and listening, up to its original deadline", async () => {
+  const base = "chrome-extension://test/";
+  const session = { id: "test", generation: 0, recorders: new Set(), nextWindow: Infinity };
+  let capture = { id: session.id, active: true, tabId: 1, documentId: "doc", finding: null };
+  let time = 1000, response, workerListener, recorderListener;
+  const recorderSender = { id: "test", url: base + "offscreen.html" };
+  const viewer = { id: "test", tab: { id: 1 }, documentId: "doc" };
+  const event = { addListener() {} };
+  const chrome = {
+    runtime: {
+      id: "test", getURL: path => base + path,
+      onMessage: { addListener(fn) { workerListener = fn; } },
+      sendMessage: async message => {
+        if (message.target === "recorder") {
+          return new Promise(resolve => recorderListener(message, { id: "test" }, resolve));
+        }
+      }
+    },
+    storage: { session: { get: async () => ({ capture }), set: async data => { capture = data.capture; } } },
+    tabs: { sendMessage: async () => {}, onRemoved: event, onUpdated: event },
+    action: { setBadgeText: async () => {} }, commands: { onCommand: event }
+  };
+  const send = (message, sender) => new Promise(resolve => workerListener(message, sender, resolve));
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../extension/background.js"), "utf8"), { chrome });
+  const recorder = loadRecorder({
+    getElementById: () => ({}), createElement: () => ({ getContext: () => ({}) })
+  }, {
+    id: "test",
+    onMessage: { addListener(fn) { recorderListener = fn; } },
+    sendMessage: message => send(message, recorderSender)
+  }, async () => response);
+  recorder.testSession = session;
+  vm.runInContext("current = testSession", recorder);
+  recorder.performance = { now: () => time };
+  recorder.checkScene = async () => true;
+
+  async function observe(state, ended = time) {
+    response = state === "busy" ? { status: 429 } : { status: 200, ok: true, json: async () => ({ state }) };
+    const media = new Blob(["test"]);
+    await recorder.analyze(session, { audio: media, startFrame: media, frame: media, generation: session.generation, ended });
+  }
+  async function tick() {
+    session.nextWindow = Infinity;
+    await recorder.tick(session);
+    clearTimeout(session.tick);
+  }
+  const speak = active => send({ type: "READ_ALOUD", active }, viewer);
+
+  await observe("warning");
+  const deadline = session.findingExpires;
+  assert.equal(deadline, 21000);
+  time = 5000;
+  await observe("quiet");
+  assert.equal(capture.finding.state, "warning");
+  time = 9000;
+  await observe("busy");
+  assert.equal(capture.finding.state, "warning");
+  assert.equal(capture.waiting, false);
+  await speak(true);
+  time = 14000;
+  await speak(false);
+  assert.equal(capture.finding.state, "warning");
+  await observe("quiet");
+  time = deadline - 1;
+  await tick();
+  assert.equal(capture.finding.state, "warning");
+  assert.equal(session.findingExpires, deadline);
+  time = deadline;
+  await tick();
+  assert.equal(capture.finding, null);
+  const oldExpiry = { type: "CLEAR", id: session.id, generation: capture.generation,
+    revision: capture.revision, finding: null, waiting: false };
+
+  // A previous expiry or delayed old verdict cannot erase or revive a finding.
+  time = 30000;
+  await observe("match");
+  await send(oldExpiry, recorderSender);
+  assert.equal(capture.finding.state, "match");
+  await observe("warning", 1000);
+  assert.equal(capture.finding.state, "match");
+  await speak(true);
+  time = 51000;
+  await tick();
+  await speak(false);
+  assert.equal(capture.finding, null);
+  await observe("warning");
+  await send({ type: "RESET_SEGMENT" }, viewer);
+  assert.equal(capture.finding, null);
 });

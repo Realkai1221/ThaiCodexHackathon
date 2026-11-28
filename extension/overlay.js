@@ -6,25 +6,25 @@
   const host = document.createElement("div");
   host.setAttribute("popover", "manual");
   host.setAttribute("lang", "th");
-  host.style.cssText = "all:initial!important;position:fixed!important;inset:12px 12px auto auto!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;z-index:2147483647!important;overflow:visible!important;color-scheme:light!important;";
+  host.style.cssText = "all:initial!important;position:fixed!important;inset:8px auto auto 8px!important;width:max-content!important;max-width:calc(100vw - 16px)!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;z-index:2147483647!important;overflow:visible!important;color-scheme:light!important;";
   const shadow = host.attachShadow({ mode: "closed" });
   // Static extension markup. Recognition output is assigned through textContent.
   shadow.innerHTML = `
     <style>
       :host { direction:ltr; font:15px/1.45 system-ui,Thonburi,"Leelawadee UI",sans-serif!important; }
       * { box-sizing:border-box; } [hidden] { display:none!important; }
-      .wrap { width:max-content; max-width:min(360px,calc(100vw - 24px)); color:#163c34; }
+      .wrap { width:max-content; max-width:min(360px,calc(100vw - 16px)); color:#163c34; }
       button,a { font:inherit; cursor:pointer; }
-      button:focus-visible,a:focus-visible { outline:3px solid #2863bf; outline-offset:3px; }
+      button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #2863bf; outline-offset:3px; }
       .strip { display:flex; align-items:stretch; gap:0; width:fit-content; max-width:100%; margin-left:auto; border:1px solid #75877c; border-radius:13px; background:#183e35; color:white; box-shadow:0 3px 18px #10241e32; }
       .toggle,.end { color:inherit; background:none; border:0; min-height:44px; min-width:44px; }
       .toggle { padding:8px 10px; display:flex; align-items:center; gap:9px; text-align:start; font-weight:700; border-radius:12px; }
       .symbol { display:grid; place-items:center; flex:0 0 22px; height:22px; line-height:1; font:800 17px/1 system-ui,sans-serif; }
       .labels { display:grid; }
       .thai { font-size:18px; line-height:1.3; }
-      .english { font-size:12px; line-height:1.3; font-weight:550; margin-top:1px; }
+      .english { font-size:14px; line-height:1.3; font-weight:550; margin-top:1px; }
       .arrow { font:600 14px/1 system-ui,sans-serif; }
-      .end { padding:0 10px; font-size:12px; line-height:1.2; border-left:1px solid currentColor; border-radius:0 12px 12px 0; }
+      .end { padding:0 10px; font-size:15px; line-height:1.25; border-left:1px solid currentColor; border-radius:0 12px 12px 0; }
       .end span { display:block; }
       .wrap[data-kind="quiet"] .thai { font-size:14px; }
       .wrap[data-kind="quiet"] .english { display:none; }
@@ -33,9 +33,17 @@
       .wrap[data-kind="match"] .strip { background:#e1f4df; color:#175236; border-color:#327348; }
       .wrap[data-kind="unknown"] .strip { background:#fff1c4; color:#5c4006; border-color:#916a1a; }
       .panel { width:344px; max-width:100%; margin:6px 0 0 auto; padding:14px; background:#fafaf6; color:#163c34; border:1px solid #9bad9d; border-radius:12px; box-shadow:0 5px 26px #10241e35; max-height:min(calc(100vh - 104px),420px); overflow:auto; overflow-wrap:anywhere; }
-      p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.quote,.notice { font-size:13px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
+      p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.quote,.notice { font-size:14px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
+      .translation summary { display:none; font-size:14px; color:#124d3b; cursor:pointer; }
       .source { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:14px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:6px; }
       .listen { margin-top:6px; min-height:44px; border:1px solid #9bad9d; border-radius:8px; background:#ecf2e4; padding:6px 10px; color:#163c34; font-weight:650; font-size:15px; }
+      @media (max-width:700px), (max-height:480px) {
+        .panel { width:300px; padding:10px 12px; }
+        .translation summary { display:list-item; margin:3px 0; padding:4px 0; min-height:28px; }
+        .actions { display:flex; align-items:center; gap:10px; }
+        .actions .source { flex:1; }
+        .actions .listen { flex:0 1 112px; }
+      }
       .sr { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
     </style>
     <aside class="wrap" data-kind="quiet" aria-label="เช็กก่อนซื้อ · Check before buying">
@@ -46,9 +54,9 @@
         <button class="end" aria-label="หยุดตรวจ · Stop monitoring"><span>หยุด</span><span lang="en">Stop</span></button>
       </div>
       <div class="panel" id="cb-panel" hidden>
-        <p class="body-th"></p><p class="body-en" lang="en"></p><p class="quote" hidden></p>
-        <a class="source" target="_blank" rel="noopener noreferrer" hidden></a>
-        <button class="listen" hidden></button><p class="notice" role="status" hidden></p>
+        <p class="body-th"></p><details class="translation"><summary lang="en">English explanation</summary><p class="body-en" lang="en"></p></details><p class="quote" hidden></p>
+        <div class="actions"><a class="source" target="_blank" rel="noopener noreferrer" hidden></a>
+        <button class="listen" hidden></button></div><p class="notice" role="status" hidden></p>
       </div>
       <span class="sr" role="status" aria-live="polite" aria-atomic="true"></span>
     </aside>`;
@@ -56,7 +64,7 @@
   const fallback = {
     quiet: ["●", "กำลังตรวจสตรีม", "Monitoring this tab"],
     warning: ["⚠", "มีคำเตือนจาก อย.", "Official warning"],
-    match: ["✓", "ข้อมูลบนฉลากตรงกับทะเบียน", "Label detail confirmed"],
+    match: ["✓", "พาราเซตามอล 500 มก. ตรงทะเบียน", "Paracetamol 500 mg matches the record"],
     unknown: ["?", "ยังยืนยันไม่ได้", "Unable to verify"]
   };
   let running = false;
@@ -65,6 +73,14 @@
   let findingKey = "";
   let principalVideo = null;
   let speechRun = null;
+  let positionFrame = 0;
+  const compact = window.matchMedia("(max-width:700px), (max-height:480px)");
+  function setTranslationLayout() {
+    ui("translation").open = !compact.matches;
+    schedulePosition();
+  }
+  compact.addEventListener("change", setTranslationLayout);
+  setTranslationLayout();
 
   function send(message) {
     return chrome.runtime.sendMessage(message).catch(() => null);
@@ -74,24 +90,17 @@
     ui("notice").hidden = !message;
   }
   function expand(open) {
-    ui("panel").hidden = !open;
+    const panel = ui("panel");
+    if (!open && panel.contains(shadow.activeElement)) ui("toggle").focus({ preventScroll: true });
+    panel.hidden = !open;
     ui("toggle").setAttribute("aria-expanded", String(open));
     ui("arrow").textContent = open ? "⌃" : "⌄";
+    schedulePosition();
   }
   function attach() {
     if (!host.isConnected) document.documentElement.append(host);
     if (typeof host.showPopover === "function" && !host.matches(":popover-open")) host.showPopover();
   }
-  function officialSource(value) {
-    try {
-      const url = new URL(value);
-      if (url.protocol === "https:" && !url.username && !url.password &&
-          (url.hostname === "fda.moph.go.th" || url.hostname.endsWith(".fda.moph.go.th") ||
-           url.hostname === "antifakenewscenter.com" || url.hostname === "www.antifakenewscenter.com")) return url.href;
-    } catch { /* Findings can have no source. */ }
-    return null;
-  }
-
   function finishSpeech(cancel) {
     const run = speechRun;
     if (!run) return;
@@ -113,7 +122,7 @@
       notice("อุปกรณ์นี้ไม่มีเสียงอ่านภาษาไทย · A local Thai voice is unavailable on this device.");
       return;
     }
-    const text = current.detailTh;
+    const text = globalThis.checkBeforeBuyingCopy.speechText(current.detailTh);
     const run = {};
     speechRun = run;
     notice("");
@@ -150,7 +159,9 @@
   shadow.addEventListener("keydown", event => {
     if (event.key === "Escape" && !ui("panel").hidden) {
       expand(false);
-      ui("toggle").focus();
+      ui("toggle").focus({ preventScroll: true });
+      event.preventDefault();
+      event.stopPropagation();
     }
   });
   function hide() {
@@ -193,7 +204,8 @@
     end.children[1].textContent = "Stop";
     const finding = state.finding;
     const kind = finding && Object.hasOwn(fallback, finding.state) ? finding.state : "quiet";
-    const key = JSON.stringify([kind, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, Boolean(state.waiting)]);
+    const waiting = Boolean(state.waiting && kind === "quiet");
+    const key = JSON.stringify([kind, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, waiting]);
     const changed = key !== findingKey;
     if (changed) {
       finishSpeech(true);
@@ -203,29 +215,30 @@
     }
     current = kind === "quiet" ? null : finding;
     const [symbol, title, english] = fallback[kind];
-    const thai = state.waiting ? "กำลังรอคิวตรวจ" : current?.titleTh || (state.status === "starting" ? "กำลังเริ่มตรวจ" : title);
-    const translation = state.waiting ? "Waiting for analyzer" : current?.titleEn || english;
+    const thai = waiting ? "กำลังรอคิวตรวจ" : current?.titleTh || (state.status === "starting" ? "กำลังเริ่มตรวจ" : title);
+    const translation = waiting ? "Waiting for analyzer" : current?.titleEn || english;
     ui("wrap").dataset.kind = kind;
     ui("symbol").textContent = symbol;
     ui("thai").textContent = thai;
     ui("english").textContent = translation;
     ui("toggle").setAttribute("aria-label", thai + " · " + translation);
     if (changed) ui("sr").textContent = thai + " · " + translation;
-    ui("body-th").textContent = state.waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจคำโฆษณาของ Planty Life และข้อมูลฉลากยา SARA";
-    ui("body-en").textContent = state.waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks the Planty Life advertising alert and SARA’s registered label details.";
+    ui("body-th").textContent = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจคำโฆษณาของ Planty Life และข้อมูลฉลากยา SARA";
+    ui("body-en").textContent = waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks the Planty Life advertising alert and SARA’s registered label details.";
     ui("quote").hidden = !current?.transcript;
     ui("quote").textContent = current?.transcript ? "“" + current.transcript + "”" : "";
-    const url = officialSource(current?.source?.url);
+    const url = globalThis.checkBeforeBuyingCopy.sourceUrl(current?.source?.url);
     ui("source").hidden = !url;
     if (url) {
       ui("source").href = url;
-      ui("source").textContent = [current.source.title, current.source.date].filter(Boolean).join(" · ") + " ↗";
+      ui("source").textContent = globalThis.checkBeforeBuyingCopy.sourceLabel(current.source);
     } else {
       ui("source").removeAttribute("href");
       ui("source").textContent = "";
     }
     ui("listen").hidden = !current?.detailTh;
     if (!speechRun) ui("listen").textContent = "ฟังคำอธิบาย · Listen in Thai";
+    schedulePosition();
   }
 
   function visibleRect(element) {
@@ -249,6 +262,44 @@
     }
     return selected;
   }
+  function positionNearVideo(video) {
+    if (!host.isConnected) return;
+    const { width, height } = host.getBoundingClientRect();
+    const gap = 8;
+    const w = window.innerWidth, h = window.innerHeight;
+    let left = Math.max(gap, w - width - gap), top = gap;
+    const visible = visibleRect(video);
+    if (visible) {
+      const x = visible.x * w, y = visible.y * h;
+      const right = x + visible.width * w, bottom = y + visible.height * h;
+      // Prefer the nearest outside edge that obscures the least of the video.
+      // The first choice also serves a full-viewport player with no free edge.
+      const candidates = [
+        [right - width - gap, y + gap], [right + gap, y], [x - width - gap, y],
+        [right - width, bottom + gap], [right - width, y - height - gap]
+      ];
+      let best = Infinity;
+      for (const [candidateX, candidateY] of candidates) {
+        const cx = Math.max(gap, Math.min(candidateX, w - width - gap));
+        const cy = Math.max(gap, Math.min(candidateY, h - height - gap));
+        const overlap = Math.max(0, Math.min(right, cx + width) - Math.max(x, cx)) *
+          Math.max(0, Math.min(bottom, cy + height) - Math.max(y, cy));
+        if (overlap < best) { best = overlap; left = cx; top = cy; }
+      }
+    }
+    host.style.setProperty("left", Math.round(left) + "px", "important");
+    host.style.setProperty("top", Math.round(top) + "px", "important");
+  }
+  function schedulePosition() {
+    if (!host.isConnected || positionFrame) return;
+    positionFrame = requestAnimationFrame(() => {
+      positionFrame = 0;
+      positionNearVideo(mainVideo());
+    });
+  }
+  window.addEventListener("scroll", schedulePosition, { capture: true, passive: true });
+  window.addEventListener("resize", schedulePosition);
+  new ResizeObserver(schedulePosition).observe(ui("wrap"));
   function clearSegment() {
     if (!running) return;
     display({ active: true, status: "monitoring", id: sessionId, finding: null });
@@ -264,15 +315,20 @@
     if (!running) return;
     if (typeof host.hidePopover === "function" && host.matches(":popover-open")) host.hidePopover();
     attach();
+    schedulePosition();
   });
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message.type === "SHOW_STATE") {
       display(message.state);
       respond({ ok: true });
+    } else if (message.type === "FOCUS_SIGN") {
+      if (running && host.isConnected) ui("toggle").focus({ preventScroll: true });
+      respond({ ok: running && shadow.activeElement === ui("toggle") });
     } else if (message.type === "CAPTURE_LAYOUT") {
       const video = mainVideo();
       if (principalVideo && video && video !== principalVideo) clearSegment();
       principalVideo = video;
+      positionNearVideo(video);
       respond({
         videoRect: visibleRect(video),
         overlayRect: visibleRect(host),

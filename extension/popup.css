@@ -35,3 +35,5 @@ summary { padding: 4px 0; color: #415a4e; cursor: pointer; font-weight: 650; }
 details p { margin: 8px 0; }
 a { color: inherit; text-underline-offset: 3px; }
 details a { display: block; margin: 7px 0; }
+.shortcuts { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:6px; margin:8px 0; }
+.shortcuts dd { margin:0; }

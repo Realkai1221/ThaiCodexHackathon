@@ -27,6 +27,9 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(statement=statement):
                 finding = assess(statement, self.sara, "SARA")
                 self.assertEqual(finding["state"], "match")
+                self.assertIn("พาราเซตามอล 500 มก.", finding["titleTh"])
+                self.assertIn("Paracetamol 500 mg", finding["titleEn"])
+                self.assertIn("500 มิลลิกรัมต่อเม็ด", finding["detailTh"])
                 self.assertEqual(finding["source"]["date"], "2025-06-30")
         for label in ["", "Other medicine 1A 821/43", "SARA 500 mg 11A 821/43",
                       "SARA 1A 822/43", "SARA 1A 821/43", "SARA ibuprofen 500 mg 1A 821/43",

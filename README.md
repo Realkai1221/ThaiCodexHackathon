@@ -11,6 +11,10 @@ Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCod
 3. **Enable it on a stream.** Play a Thai-language stream in a regular website tab. Open **เช็กก่อนซื้อ · Check before buying** from the Chrome toolbar and select **Start checking this tab**. You can close the popup. The stream stays audible and a finding appears over the video when evidence is available.
 4. **Inspect or stop.** Open a sign for the explanation, the original source when available, and Thai read-aloud on systems with a locally installed Thai voice. Choose **Stop checking** to end capture. Navigating away or closing the selected tab also ends the session.
 
+**Keyboard access.** In Chrome, **Alt+Shift+K** focuses the sign in the monitored tab. Press **Enter** to inspect it and **Escape** to close the panel. **Alt+Shift+X** stops capture. On a Mac, use **Option** for Alt. The toolbar popup lists your actual bindings under **แป้นพิมพ์ลัด · Keyboard shortcuts** and links to Chrome’s shortcut settings.
+
+The sign stays available through quiet audio and the end of Thai read-aloud, until a new finding replaces it, the product changes, the viewer seeks or stops, or 20 seconds elapse from the end of the last matching capture window. When the panel closes with focus on one of its controls, focus returns to the sign. The SARA check names the matched detail on the collapsed sign: **พาราเซตามอล 500 มก. ตรงทะเบียน**.
+
 The browser captures short overlapping audio windows and visible frames. Speech recognition, OCR and matching run on your computer. The first evidence collection covers the Planty Life joint-treatment warning and SARA’s registered ingredient and strength. A confirmation applies only to those fields. Unclear audio, unreadable labels, fast cuts and claims outside this collection can lead to a missed or inconclusive check.
 
 Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab capture documentation](https://developer.chrome.com/docs/extensions/reference/api/tabCapture)
@@ -29,6 +33,10 @@ python -m http.server 8770 --bind 127.0.0.1 --directory /tmp/thai-checker-replay
 Open the [local test video](http://127.0.0.1:8770/claim.mp4) in desktop Chrome. Enable the extension on that tab, then play or replay the video. The visible card reads Planty Life. The Thai voice makes the arthritis claim at 5, 14 and 23 seconds, with pauses between readings. The file contains just the label and audio. The extension supplies any sign during playback. The upload developer can select this same MP4 and compare the returned state and official source.
 
 See the [Person 2 test results](tests/person2-verification.md) for measured warning timing, Thai read-aloud, product changes and observations from a public Thai shopping broadcast.
+
+To test a warning followed by silence, generate a separate MP4 with `python tests/check-live-analyzer.py --make-test-clip /tmp/thai-checker-replay/one-claim.mp4 --single-claim`. Start monitoring before playback. This version speaks the claim once at one second and leaves enough silence to check the original expiry.
+
+For a Thai-speaking viewer to try the green sign and Listen, run `python tests/check-live-analyzer.py --make-test-clip /tmp/thai-checker-replay/sara.mp4 --product sara`. Play [the SARA test video](http://127.0.0.1:8770/sara.mp4) with the same local server and Chrome extension.
 
 ## Prerecorded player
 

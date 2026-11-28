@@ -19,17 +19,6 @@
     }
   }
 
-  function officialUrl(value) {
-    try {
-      const url = new URL(value);
-      const host = url.hostname;
-      if (url.protocol === "https:" && !url.username && !url.password &&
-          (host.endsWith(".fda.moph.go.th") || host === "fda.moph.go.th" ||
-           host === "www.antifakenewscenter.com" || host === "antifakenewscenter.com")) return url.href;
-    } catch { /* An absent source leaves the finding readable. */ }
-    return null;
-  }
-
   function render() {
     const running = state.active || state.status === "starting";
     const supported = isSupportedTab(selectedTab?.url);
@@ -61,11 +50,11 @@
       element("findingDetail").textContent = finding.detailTh;
     }
     const source = element("source");
-    const url = mark && officialUrl(finding.source?.url);
+    const url = mark && checkBeforeBuyingCopy.sourceUrl(finding.source?.url);
     source.hidden = !url;
     if (url) {
       source.href = url;
-      source.textContent = [finding.source.title, finding.source.date].filter(Boolean).join(" · ") + " ↗";
+      source.textContent = checkBeforeBuyingCopy.sourceLabel(finding.source);
     } else {
       source.removeAttribute("href");
       source.textContent = "";
@@ -105,10 +94,14 @@
   async function load() {
     try {
       const before = statusRevision;
-      const [tabs, next] = await Promise.all([
+      const [tabs, next, shortcuts] = await Promise.all([
         chrome.tabs.query({ active: true, currentWindow: true }),
-        chrome.runtime.sendMessage({ type: "GET_STATE" })
+        chrome.runtime.sendMessage({ type: "GET_STATE" }),
+        chrome.commands.getAll()
       ]);
+      const binding = name => shortcuts.find(command => command.name === name)?.shortcut || "ยังไม่ได้ตั้ง · Unassigned";
+      element("focusKey").textContent = binding("focus-sign");
+      element("stopKey").textContent = binding("stop-monitoring");
       selectedTab = tabs[0];
       if (before === statusRevision) receive(next);
     } catch {

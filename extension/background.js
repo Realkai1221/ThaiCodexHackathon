@@ -63,7 +63,7 @@ async function start(tabId) {
     } catch {
       throw new Error("The local analyzer is unavailable or still loading. Start the analyzer, wait until it is ready, and try again.");
     }
-    const [document] = await chrome.scripting.executeScript({ target: { tabId }, files: ["overlay.js"] });
+    const [document] = await chrome.scripting.executeScript({ target: { tabId }, files: ["copy.js", "overlay.js"] });
     session.documentId = document.documentId;
     await chrome.storage.session.set({ capture: session });
     if (!await hasRecorder()) {
@@ -110,8 +110,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       if (!current.active || current.tabId !== tabId || sender.documentId !== current.documentId) return { ok: false };
       const change = await recorder("SPEAKING", { id: current.id, active: message.active === true });
       if (!change) return { ok: false };
-      const updated = { ...current, generation: change.generation, finding: message.active ? current.finding : null };
-      await publish(updated);
+      await publish({ ...current, ...change });
       return { ok: true };
     });
   } else if (message.type === "RESET_SEGMENT" && Number.isInteger(tabId)) {
@@ -119,16 +118,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const current = await state();
       if (!current.active || tabId !== current.tabId || sender.documentId !== current.documentId) return;
       const reset = await recorder("RESET", { id: current.id }).catch(() => null);
-      return publish({ ...current, generation: reset?.generation ?? current.generation, finding: null });
+      return publish({ ...current, finding: null, waiting: false, ...reset });
     });
   } else if (recording && ["FINDING", "CLEAR", "BUSY", "CAPTURE_ERROR"].includes(message.type)) {
     result = serialize(async () => {
       const current = await state();
       if (!current.active || current.id !== message.id) return;
       if (message.type === "CAPTURE_ERROR") return finish(current, message.error);
-      if (message.generation < (current.generation || 0)) return;
-      const finding = message.type === "FINDING" && message.finding?.state !== "quiet" ? message.finding : null;
-      return publish({ ...current, generation: message.generation, finding, waiting: message.type === "BUSY" });
+      const { generation, revision, finding, waiting } = message;
+      if (generation < (current.generation || 0) || revision <= (current.revision || 0)) return;
+      return publish({ ...current, generation, revision, finding, waiting });
     });
   } else return;
   result.then(value => reply(value ?? null), err => reply({ error: err.message }));
@@ -145,4 +144,16 @@ function stopTab(tabId) {
 chrome.tabs.onRemoved.addListener(stopTab);
 chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (change.status === "loading" || change.url) stopTab(tabId);
+});
+
+chrome.commands.onCommand.addListener(command => {
+  if (command !== "focus-sign" && command !== "stop-monitoring") return;
+  serialize(async () => {
+    const current = await state();
+    if (!current.active) return;
+    if (command === "stop-monitoring") return finish(current);
+    const tab = await chrome.tabs.update(current.tabId, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+    await chrome.tabs.sendMessage(current.tabId, { type: "FOCUS_SIGN" }, { documentId: current.documentId });
+  }).catch(() => {}); // A tab may close or navigate while Chrome dispatches the shortcut.
 });

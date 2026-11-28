@@ -6,11 +6,13 @@ import unicodedata
 
 PLANTY_ALERT = {
     "title": "Thai Anti-Fake News Center · Thai FDA findings",
+    "titleTh": "ศูนย์ต่อต้านข่าวปลอม · ข้อมูลจาก อย.",
     "date": "2026-11-24",
     "url": "https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/",
 }
 SARA_RECORD = {
     "title": "Thai FDA drug registration 1A 821/43",
+    "titleTh": "อย. · ทะเบียนยา 1A 821/43",
     "date": "2025-06-30",
     "url": "https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz",
 }
@@ -91,8 +93,8 @@ def assess(transcript, label_text, start_label):
         )
     elif label_reading and consistent_sara:
         decision.update(
-            state="match", titleTh="ข้อมูลตรงกับทะเบียนยา", titleEn="Label detail matches",
-            detailTh="ทะเบียนซาร่า 1A 821/43 ระบุพาราเซตามอล 500 มก. ต่อเม็ด ยืนยันเฉพาะตัวยาและความแรงที่กล่าวถึง",
+            state="match", titleTh="พาราเซตามอล 500 มก. ตรงทะเบียน", titleEn="Paracetamol 500 mg matches the record",
+            detailTh="ทะเบียนยาซาร่าระบุว่ามีพาราเซตามอล 500 มิลลิกรัมต่อเม็ด ข้อมูลที่ตรงกันคือตัวยาและความแรงที่ผู้ขายกล่าวถึง",
             detailEn="The SARA record lists paracetamol 500 mg per tablet. The ingredient and strength just stated match that record.",
             source=SARA_RECORD,
         )

@@ -40,7 +40,7 @@ The upload website is the new build. The extension and analyzer already run. The
 
 ### Shared contract, setup and sign-off
 
-The existing extension sends `POST /analyze` with `audio` (independently decodable WebM/Opus), `startFrame` (first JPEG) and `frame` (ending JPEG). Each response contains `state`, `titleTh`, `titleEn`, `detailTh`, `detailEn`, `transcript`, `labelText` and `source`. A source contains `title`, `date` and `url`, or is null. Person 1 adds timing in the clip report. Person 2 owns any changes to the shared fields. [Analyzer contract and limits](analyzer/README.md)
+The existing extension sends `POST /analyze` with `audio` (independently decodable WebM/Opus), `startFrame` (first JPEG) and `frame` (ending JPEG). Each response contains `state`, `titleTh`, `titleEn`, `detailTh`, `detailEn`, `transcript`, `labelText` and `source`. A source contains `title`, Thai display name `titleTh`, ISO `date` and `url`, or is null. Person 1 adds timing in the clip report. Person 2 owns any changes to the shared fields. [Analyzer contract and limits](analyzer/README.md)
 
 From the repository root, use Python 3.11 or 3.12. The first launch downloads the Thai speech model. Platform-specific OCR prerequisites are in the [analyzer setup guide](analyzer/README.md).
 

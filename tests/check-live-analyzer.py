@@ -69,28 +69,30 @@ def make_label(folder, name, lines):
     image.save(folder / f"{name}.jpg", quality=94)
 
 
-def make_test_clip(folder, output):
+def make_test_clip(folder, output, single_claim=False, product="planty"):
     """Generate an ordinary H.264/AAC file with no checker results or timing cues."""
     if output.exists():
         raise SystemExit(f"Choose a new filename; {output} already exists.")
-    source = synthesize(folder, "treatment", PHRASES["treatment"])
+    phrase = "ingredient" if product == "sara" else "treatment"
+    source = synthesize(folder, phrase, PHRASES[phrase])
     rate = 48000
     with av.open(str(source)) as speech:
         resampler = av.AudioResampler(format="s16", layout="mono", rate=rate)
         frames = [chunk for frame in speech.decode(audio=0) for chunk in resampler.resample(frame)]
         frames.extend(resampler.resample(None))
         words = np.concatenate([frame.to_ndarray().ravel() for frame in frames])
-    duration = 32
+    duration = 38 if single_claim else 32
+    spoken_seconds = (1,) if single_claim else (5, 14, 23)
     samples = np.zeros(rate * duration, dtype=np.int16)
-    for second in (5, 14, 23):
+    for second in spoken_seconds:
         start = second * rate
         samples[start:start + len(words)] = words
 
-    make_label(folder, "planty", LABELS["planty"])
-    with Image.open(folder / "planty.jpg") as card, av.open(
+    make_label(folder, product, LABELS[product])
+    with Image.open(folder / f"{product}.jpg") as card, av.open(
         str(folder / "claim.mp4"), "w", options={"movflags": "+faststart"}
     ) as movie:
-        ImageDraw.Draw(card).text((46, 340), "Test recording / Synthetic Thai speech", fill="black",
+        ImageDraw.Draw(card).text((46, 365), "Test recording / Synthetic Thai speech", fill="black",
                                   font=ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 24))
         video = movie.add_stream("libx264", rate=2)
         video.width, video.height = card.size
@@ -108,7 +110,8 @@ def make_test_clip(folder, output):
     output.parent.mkdir(parents=True, exist_ok=True)
     with (folder / "claim.mp4").open("rb") as source_file, output.open("xb") as target:
         shutil.copyfileobj(source_file, target)
-    print(f"Wrote {output} ({duration}s). Spoken phrase at 0:05, 0:14 and 0:23.")
+    times = ", ".join(f"0:{second:02}" for second in spoken_seconds)
+    print(f"Wrote {output} ({duration}s). Spoken phrase at {times}.")
 
 
 def request(*args):
@@ -124,11 +127,17 @@ def request(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--make-test-clip", metavar="OUTPUT.mp4", type=Path,
-                        help="generate a Planty Life test input for uploads and Chrome playback, then exit")
+                        help="generate a test input for uploads and Chrome playback, then exit")
+    parser.add_argument("--product", choices=["planty", "sara"],
+                        help="choose the Planty Life warning or SARA label reading for the MP4 (default: planty)")
+    parser.add_argument("--single-claim", action="store_true",
+                        help="include a single claim followed by silence beyond the finding's 20-second lifetime")
     args = parser.parse_args()
+    if (args.single_claim or args.product) and not args.make_test_clip:
+        parser.error("clip options need --make-test-clip OUTPUT.mp4")
     if args.make_test_clip:
         with tempfile.TemporaryDirectory(prefix="thai-checker-clip-") as directory:
-            make_test_clip(Path(directory), args.make_test_clip)
+            make_test_clip(Path(directory), args.make_test_clip, args.single_claim, args.product or "planty")
         return
     health = request(f"{URL}/health")
     if health.get("status") != "ready":

@@ -18,6 +18,18 @@ function notify(s, type, extra = {}) {
   return chrome.runtime.sendMessage({ type, id: s.id, generation: s.generation, ...extra }).catch(() => {});
 }
 
+// The recorder owns the evidence deadline. Every update, including a reply to
+// the read-aloud controls, describes the same current finding.
+function nextFindingState(s) {
+  if (s.findingExpires && performance.now() >= s.findingExpires) {
+    s.finding = null;
+    s.findingExpires = 0;
+  }
+  s.revision = (s.revision || 0) + 1;
+  return { generation: s.generation, revision: s.revision, finding: s.finding || null,
+    waiting: Boolean(s.busy && !s.finding) };
+}
+
 function release(s) {
   if (!s || s.stopped) return;
   s.stopped = true;
@@ -38,8 +50,12 @@ function fail(s, message) {
 
 function reset(s, keepScene = false) {
   s.generation += 1;
-  s.findingExpires = 0;
-  if (!keepScene) s.previousFrame = null;
+  if (!keepScene) {
+    s.finding = null;
+    s.findingExpires = 0;
+    s.busy = false;
+    s.previousFrame = null;
+  }
   s.pending = null;
   s.request?.abort();
   for (const recorder of s.recorders) if (recorder.state !== "inactive") recorder.stop();
@@ -74,6 +90,21 @@ async function drawFrame(s) {
   if (!viewport) return false;
   const region = rect(layout.videoRect, viewport.width, viewport.height) ||
     { x: 0, y: 0, width: viewport.width, height: viewport.height };
+  const now = performance.now();
+  // DOM coordinates may switch to the new zoom before Chrome delivers a frame
+  // from the new compositor layout. Those pictures cannot establish a product cut.
+  const geometry = [layout.viewport.width, layout.viewport.height, w, h];
+  const previous = s.captureGeometry;
+  s.captureGeometry = geometry;
+  if (previous && geometry.some((dimension, i) => dimension !== previous[i])) {
+    reset(s, true);
+    s.previousFrame = null;
+    s.previousMask = null;
+    s.overlayHistory = [];
+    s.layoutSettlesAt = now + 2 * SAMPLE_MS;
+    await notify(s, "FINDING", nextFindingState(s));
+  }
+  if (now < s.layoutSettlesAt) return false;
   const scale = Math.min(1, 1280 / Math.max(region.width, region.height));
   const width = Math.max(1, Math.round(region.width * scale));
   const height = Math.max(1, Math.round(region.height * scale));
@@ -84,7 +115,6 @@ async function drawFrame(s) {
   context.drawImage(video, viewport.x + region.x, viewport.y + region.y, region.width, region.height, 0, 0, width, height);
   // The captured video can trail a DOM resize or drawer close by a few frames.
   // Mask both the current overlay and its recently reported footprint.
-  const now = performance.now();
   s.overlayHistory = (s.overlayHistory || []).filter(entry => now - entry.time < 1400);
   if (layout.overlayRect) s.overlayHistory.push({ time: now, bounds: layout.overlayRect });
   const boxes = s.overlayHistory.map(entry => rect(entry.bounds, viewport.width, viewport.height)).filter(Boolean);
@@ -143,7 +173,7 @@ async function checkScene(s) {
   if (!await drawFrame(s)) return false;
   if (!sceneChanged(s)) return true;
   reset(s);
-  await notify(s, "CLEAR");
+  await notify(s, "CLEAR", nextFindingState(s));
   return false;
 }
 
@@ -162,8 +192,8 @@ async function analyze(s, item) {
     // A request aborted at a scene change can still be finishing on the local processor.
     if (response.status === 429) {
       if (!s.stopped && item.generation === s.generation && !controller.signal.aborted) {
-        s.findingExpires = 0;
-        await notify(s, "BUSY");
+        s.busy = true;
+        await notify(s, "BUSY", nextFindingState(s));
       }
       return;
     }
@@ -172,13 +202,12 @@ async function analyze(s, item) {
     if (!["quiet", "unknown", "match", "warning"].includes(finding.state)) throw new Error("The analyzer returned an unreadable finding.");
     if (!s.stopped && item.generation === s.generation && !controller.signal.aborted &&
         await checkScene(s) && !s.stopped && item.generation === s.generation) {
-      if (performance.now() - item.ended <= MAX_RESULT_AGE_MS) {
-        s.findingExpires = finding.state === "quiet" ? 0 : item.ended + MAX_RESULT_AGE_MS;
-        await notify(s, "FINDING", { finding });
-      } else {
-        s.findingExpires = 0;
-        await notify(s, "CLEAR");
+      s.busy = false;
+      if (finding.state !== "quiet" && performance.now() - item.ended < MAX_RESULT_AGE_MS) {
+        s.finding = finding;
+        s.findingExpires = item.ended + MAX_RESULT_AGE_MS;
       }
+      await notify(s, "FINDING", nextFindingState(s));
     }
   } catch (error) {
     if (!s.stopped && s.generation === item.generation && (!controller.signal.aborted || controller.signal.reason === "timeout")) {
@@ -229,8 +258,7 @@ async function tick(s) {
   if (s.stopped) return;
   try {
     if (s.findingExpires && performance.now() >= s.findingExpires) {
-      s.findingExpires = 0;
-      await notify(s, "CLEAR");
+      await notify(s, "CLEAR", nextFindingState(s));
     }
     // A product can switch while the assistant reads a finding aloud.
     if (await checkScene(s) && !s.speaking) {
@@ -274,11 +302,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   }
   if (message.type === "RESET" && current && message.id === current.id) {
     reset(current);
-    reply({ generation: current.generation });
+    reply(nextFindingState(current));
   }
   if (message.type === "SPEAKING" && current && message.id === current.id) {
     current.speaking = message.active;
     reset(current, true);
-    reply({ generation: current.generation });
+    reply(nextFindingState(current));
   }
 });
