@@ -22,9 +22,11 @@ Our first user is an older Thai speaker watching a health-product sale on a phon
 
 - **Website livestreams.** In desktop Chrome, the viewer starts the extension from the streaming tab’s toolbar. Findings appear over the stream, with a Stop button on the sign and in the toolbar.
 - **Phone or streaming app.** The proposed mobile integration uses the same checker inside a supported player. A companion app could also let the viewer explicitly share a supported stream with it. Access to audio, video and an on-screen overlay needs to be tested on the first target platform before promising support for that app.
-- **Hackathon demo.** Build one phone-sized web player for a prerecorded Thai sales clip. Process the clip as it plays and use the same signs planned for the plugin. Label the footage as a recreation. Each result should come from the words and frames seen so far.
+- **Hackathon demo.** Use the desktop Chrome extension on a tab playing the labelled Thai sales recreation. The [standalone player](dist/index.html) remains available as an offline fallback and rehearsal asset.
 
 ## Hack-day MVP
+
+The desktop Chrome extension supersedes the original custom-player MVP. The current implementation checks overlapping windows automatically after the viewer starts monitoring.
 
 The shopper enables monitoring once. Playback continues during each check. Tapping a sign opens the explanation or replays it in Thai.
 
@@ -56,17 +58,97 @@ The shopper enables monitoring once. Playback continues during each check. Tappi
 
 | Time | On stage |
 | --- | --- |
-| 0:00–0:20 | Open on the phone-sized player with **Order** visible. Ask, “If the shopper never thinks to check what the seller says, who warns them before they pay?” |
+| 0:00–0:20 | Open the labelled recreation in a Chrome tab with **Order** visible. Ask, “If the shopper never thinks to check what the seller says, who warns them before they pay?” |
 | 0:20–0:40 | Show the October FDA headline. Explain that a registration number was visible while the cure claim came from the seller. Introduce Planty Life as the separate case the prototype will check. |
 | 0:40–1:25 | Enable monitoring and play the labelled recreation with English subtitles. The seller says “ครีมตัวนี้รักษาโรคข้อได้” (“This cream can treat joint disease”). Let the red sign appear automatically, then tap **Listen** and open the November alert. |
 | 1:25–1:50 | Let the clip switch to the SARA packet. Show the red sign clearing and the green check naming the ingredient and strength that match the dated record. |
 | 1:50–2:20 | Play the obscured-label version. Show the amber question mark and the request for a clearer label. |
 | 2:20–3:00 | Show one real example of how the team used Codex during development. Close with the user test: “Did the shopper notice the sign, and could they explain what it meant before ordering?” |
 
-## How to split the build
-
-1. **Evidence and Thai copy.** Prepare the Planty Life warning and SARA label record. Check the Thai script, subtitles, badge wording and read-aloud explanation.
-2. **Player and extraction.** Record the product switch and the obscured-label example. Wire playback to automatic audio and frame analysis and keep results tied to the correct segment.
-3. **Matching and demo.** Implement the three signs, run the four cases above, and rehearse source lookup and Thai audio on the presentation device.
+## User testing and submission
 
 For the first user test, measure the time from the end of the spoken claim to the first visible sign. Observe whether an older viewer notices it without prompting and can describe what the warning or confirmation covers. Include measured results in the pitch when available. The event submission is a deck and repository, with three minutes to pitch and two minutes for questions if shortlisted. Impact, originality, Codex use, implementation and communication each carry 20% of the score. [Hackathon page](https://tsin-global.com/codex-hackathon) · [Detailed event brief and judging criteria](https://tsin-openai-hackathon.vercel.app/)
+
+## Original four-hour Chrome extension plan
+
+This section records the agreed four-hour implementation plan for the extension. It proposed a rolling buffer of up to 30 seconds, a tap to check, and a local Node.js API. The shipped extension uses automatic checks and the Python analyzer described above. Use the README and the current implementation section for setup and runtime behavior.
+
+Start all three workstreams in parallel. Integrate by 90 minutes and have a complete end-to-end path by 2.5 hours. The two hours after the build are reserved for slides, backup capture and rehearsal.
+
+### Person 1 — Chrome extension and capture
+
+Own `extension/manifest.json`, `extension/background.js`, `extension/offscreen.html`, `extension/offscreen.js`, and capture modules. First prove user-initiated tab audio capture and playback passthrough; then implement the rolling 30-second buffer, timestamps, recent frames, and request to the local API. Coordinate integration.
+
+**Deliverable:** Loadable unpacked extension that captures an independent browser tab and submits the selected recent segment.
+
+### Person 2 — AI, API and evidence
+
+Own `backend/server.js`, `backend/analyse.js`, and `backend/evidence.json`. Implement a local Node.js API, transcription and extraction, reviewed-record matching, and source-grounded structured responses. Work from prerecorded audio and screenshots while capture is in progress.
+
+**Deliverable:** A working `POST /analyse` endpoint with fixture mode and safe `warning`, `check`, `unverified`, `unclear`, `no_claim`, and `error` responses.
+
+### Person 3 — UI, accessibility and demo
+
+Own `extension/content.js`, `extension/styles.css`, `extension/speech.js`, and `demo/`. Build the floating control, readable Thai panel, loading/error states, source link, reset behavior, and Thai read-aloud. Use mocked API results immediately and prepare the labelled recreation and backup recording.
+
+**Deliverable:** Usable in-page experience with mock data, connected to the real endpoint by integration.
+
+### Shared request and response interface
+
+Agree this contract during the first 15 minutes so each person can work independently.
+
+**Request:** `POST http://localhost:3000/analyse`, multipart form data with `audio` (up to 30 seconds WebM/Opus), zero or more recent `frames` (JPEG/PNG, timestamp optional), and optional `triggeredAt`/`captureStartedAt` timestamps.
+
+**Response:**
+
+```json
+{
+  "product": "Planty Life",
+  "claim": "Treats joint disease",
+  "transcript": "ครีมตัวนี้รักษาโรคข้อได้",
+  "status": "warning",
+  "explanation_th": "อย. ระบุว่า Planty Life เป็นครีมบำรุงผิว และเตือนว่าคำโฆษณาที่ว่าใช้รักษาโรคนั้นเกินจริง",
+  "explanation_en": "The cited alert describes Planty Life as a body cream and reports that the disease-treatment advertising claim was excessive.",
+  "source_title": "Planty Life alert",
+  "source_url": "https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/",
+  "source_date": "2026-11-24",
+  "matched_fields": [],
+  "needs_clearer_product": false
+}
+```
+
+Only include source fields when a reviewed record supports the result. `warning` requires a product and relevant claim match. `check` must name the exact label fields matched. Never map a warning to a different or unidentified product. Keep secrets in ignored `backend/.env`; commit only an `.env.example` with variable names.
+
+### Schedule and hard milestones
+
+| Elapsed | Person 1 | Person 2 | Person 3 | Checkpoint |
+|---|---|---|---|---|
+| 0:00–0:15 | Extension skeleton | API skeleton and evidence shape | UI states and Thai copy | Confirm repository ownership, API contract, and demo case |
+| 0:15–1:00 | Prove tab audio and passthrough | Fixture endpoint and evidence schema | Floating control and mocked results | **Hour 1:** capture path proven, or take fallback |
+| 1:00–1:30 | Rolling buffer and trigger | Transcription/extraction/matching | Read-aloud, source UI, demo clip | **Hour 1.5:** all components work independently |
+| 1:30–2:30 | Connect capture to API | Connect real analysis | Wire result panel to API response | **Hour 2.5:** first end-to-end result |
+| 2:30–3:00 | Stabilize capture/reset | Verify safe matching | Accessibility and Thai wording | Run the four evidence scenarios above using the tap to check flow |
+| 3:00–3:30 | Integration fixes | Integration fixes | Integration fixes | **Hour 3:** feature freeze; record backup run |
+| 3:30–4:00 | Verify unpacked install | Verify sources and secret handling | Rehearse click path | **Hour 4:** stop building and start demo prep |
+| 4:00–6:00 | All three together | All three together | All three together | Slides, backup video, device/audio check, rehearsal and Q&A |
+
+### Fallbacks and scope cuts
+
+| Blocker | Fallback |
+|---|---|
+| Rolling buffer is unreliable | Capture 10–15 seconds after the check button is pressed. |
+| Audio capture fails | Analyse recent screenshots and captions, or use a prerecorded audio fixture; identify the fallback in the demo. |
+| Playback passthrough fails | Use the repository's current web player or prerecorded browser-tab demo and preserve audible playback. |
+| Label/frame recognition is unreliable | Return `unclear`, ask for a clearer label, and never reuse the previous product's result. |
+| API/credits/latency blocks live inference | Use deterministic fixture mode for the rehearsed Planty Life case; clearly identify mock data and retain the same interface. |
+| Live evidence retrieval takes too long | Use reviewed local JSON records with source dates and URLs. |
+| Thai browser voice unavailable | Keep the Thai explanation visible and use a prerecorded voiceover or available server-side speech output. |
+| Compatibility with a livestream site fails | Demonstrate against the team's labelled recreation in an ordinary browser tab. |
+
+Do not add mobile support, continuous unattended monitoring, user accounts, comprehensive live research, a full product database, or Chrome Web Store publishing in this four-hour build.
+
+### Final two hours — demo preparation
+
+Use the 30 October FDA warning to introduce the problem and the separate 24 November Planty Life alert as the evidence checked. Demonstrate the SARA record as a distinct example of a label-field confirmation. Keep the recreated livestream clearly labelled; the official Planty Life source describes an advertisement, not a livestream. Rehearse the live click path, source link and Thai audio on the actual presentation device. Prepare an offline backup recording and do not rely solely on venue Wi-Fi.
+
+[Official Chrome tab capture recorder example](https://github.com/GoogleChrome/chrome-extensions-samples/tree/main/functional-samples/sample.tabcapture-recorder)
