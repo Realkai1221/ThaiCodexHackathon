@@ -2,7 +2,9 @@
 
 A Thai-language shopping-stream demo for the TSIN × OpenAI hackathon. Play a 46-second sales reenactment and watch the evidence change as the seller moves from a cream to a medicine packet to an unidentified jar.
 
-**Presenting to judges?** The [widescreen pitch video](dist/media/presentation.mp4) includes the Thai sales audio, English narration, captions and all three findings. It plays as a standalone MP4. The [portrait sales clip](dist/media/demo.mp4) is the footage used by the interactive player.
+**[Play the interactive demo](https://realkai1221.github.io/ThaiCodexHackathon/)**
+
+**Presenting to judges?** The [62-second widescreen pitch video](https://realkai1221.github.io/ThaiCodexHackathon/media/presentation.mp4) includes the Thai sales audio, English narration, captions and all three findings. It plays as a standalone MP4. The [portrait sales clip](dist/media/demo.mp4) is the footage used by the interactive player.
 
 ## Run the interactive demo
 
