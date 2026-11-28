@@ -228,3 +228,9 @@ h1 em { font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif; font
   html { scroll-behavior: auto; }
   *,*::before,*::after { animation-duration: .001s !important; transition-duration: .001s !important; }
 }
+@media (max-width: 685px) {
+  .top-nav a[href="./check.html#evidence"] { display: none; }
+}
+.intro-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.try-own { background: var(--teal); color: var(--lime); border-color: var(--teal); }
+.try-own:hover { background: #1b4d42; }

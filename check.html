@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123d35">
+  <meta name="description" content="Type or say what a Thai seller claimed and check it against reviewed Thai FDA records and rules.">
+  <title>Check before buying — Check a claim</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./check.css">
+  <script defer src="./data/records.js"></script>
+  <script defer src="./claim-engine.js"></script>
+  <script defer src="./check.js"></script>
+</head>
+<body class="check-page">
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 32 32"><path d="M4 12V6a2 2 0 0 1 2-2h6m8 0h6a2 2 0 0 1 2 2v6m0 8v6a2 2 0 0 1-2 2h-6m-8 0H6a2 2 0 0 1-2-2v-6"/><path d="m10 16 4.5 4.5L23 12"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="m11 5-5 4H3v6h3l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><path d="M7 7v9m10-8v2a5 5 0 0 1-5 5H7"/><circle cx="7" cy="4.5" r="2.5"/><circle cx="7" cy="19" r="2.5"/><circle cx="17" cy="5.5" r="2.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  </svg>
+  <a class="skip-link" href="#checker">Skip to the checker</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="./index.html" class="brand" aria-label="Check before buying, home">
+        <span class="brand-mark"><svg class="icon"><use href="#i-mark"/></svg></span>
+        <span class="brand-type"><strong lang="th">เช็กก่อนซื้อ</strong><span>Check before buying</span></span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation">
+        <a href="./index.html">Demo studio</a><a href="#checker" class="current">Check a claim</a><a href="#evidence">Evidence</a><a href="#how">How it works</a>
+      </nav>
+      <a class="repo" href="https://github.com/Realkai1221/ThaiCodexHackathon" target="_blank" rel="noopener"><svg class="icon"><use href="#i-git"/></svg><span>GitHub</span><svg class="icon external"><use href="#i-arrow"/></svg></a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div class="intro">
+      <div>
+        <div class="section-label"><i class="section-rule"></i> PUBLIC CHECKER</div>
+        <h1>Check a <em>claim.</em></h1>
+        <p><span lang="th" class="th-lead">ผู้ขายพูดอะไร ฉลากเขียนอะไร เทียบกับข้อมูลจาก อย. ได้ทันที</span>
+          Type or say what the seller said, add the name or number on the label, and see what Thai FDA records say.</p>
+      </div>
+      <p class="privacy-note">Typed text is checked in this page and is not sent anywhere. Voice input uses your browser’s speech service.</p>
+    </div>
+
+    <div id="checker" class="check-grid">
+      <section class="ask" aria-labelledby="ask-heading">
+        <div class="ask-head">
+          <h2 id="ask-heading">What did you hear?</h2>
+          <span class="replay-label"><i></i> RUNS IN YOUR BROWSER</span>
+        </div>
+        <form id="checkForm" class="ask-body" novalidate>
+          <label for="said" class="field-label"><span lang="th">ผู้ขายพูดว่า</span> · What the seller said</label>
+          <div class="said-wrap">
+            <textarea id="said" lang="th" rows="3" maxlength="600" placeholder="เช่น ครีมนี้ใช้รักษาข้ออักเสบได้ค่ะ" autocomplete="off"></textarea>
+            <button id="micButton" type="button" class="mic" aria-pressed="false"><svg class="icon"><use href="#i-mic"/></svg><span data-mic-label lang="th">พูด</span></button>
+          </div>
+          <p id="micStatus" class="mic-status" role="status"></p>
+          <label for="label" class="field-label"><span lang="th">ชื่อหรือเลขบนฉลาก</span> · Name or number on the label <small>optional</small></label>
+          <input id="label" lang="th" type="text" maxlength="160" placeholder="เช่น Planty Life · 1A 821/43 · 10-1-26261-5-0252" autocomplete="off">
+          <button type="submit" class="check-button"><span lang="th">ตรวจ</span> · Check</button>
+        </form>
+        <div class="samples" aria-labelledby="samples-heading">
+          <h3 id="samples-heading"><span lang="th">ลองกรณีจริง</span> · Try a real case</h3>
+          <p class="samples-note">Products and numbers come from Thai FDA notices. The sentences are recreations.</p>
+          <div id="sampleList" class="sample-list"></div>
+        </div>
+      </section>
+
+      <section class="answer" aria-labelledby="answer-heading">
+        <h2 id="answer-heading" class="visually-hidden">Result</h2>
+        <div id="resultCard" class="result" data-state="idle" aria-live="polite" aria-atomic="true" tabindex="-1">
+          <div class="sign">
+            <span id="signIcon" class="sign-icon" aria-hidden="true">·</span>
+            <span class="sign-copy"><strong id="signTh" lang="th">พร้อมตรวจ</strong><span id="signEn">Ready to check</span></span>
+          </div>
+          <p id="detailTh" class="detail-th" lang="th"></p>
+          <p id="detailEn" class="detail-en"></p>
+          <div class="result-actions">
+            <a id="sourceLink" hidden target="_blank" rel="noopener"><span data-source-label>Official source</span><svg class="icon"><use href="#i-arrow"/></svg></a>
+            <a id="alsoLink" hidden target="_blank" rel="noopener" class="secondary"><span data-source-label>Related notice</span><svg class="icon"><use href="#i-arrow"/></svg></a>
+            <button id="listenButton" type="button" hidden aria-pressed="false"><svg class="icon"><use href="#i-speaker"/></svg><span data-listen-label lang="th">ฟังคำอธิบาย</span></button>
+          </div>
+        </div>
+        <section class="trace" aria-labelledby="trace-heading">
+          <h3 id="trace-heading"><span lang="th">ตัดสินอย่างไร</span> · How this was decided</h3>
+          <ol id="traceList" class="trace-list"></ol>
+          <p class="trace-foot">A match confirms only the named label details. A warning repeats what the cited authority published. When evidence is missing, the checker says so instead of guessing.</p>
+        </section>
+      </section>
+    </div>
+
+    <section class="three-checks" aria-labelledby="three-heading">
+      <div>
+        <div class="section-label"><i class="section-rule"></i> BEFORE YOU ORDER</div>
+        <h2 id="three-heading"><span lang="th">ตรวจ 3 ต. ก่อนซื้อ</span><span class="en-sub">The Thai FDA’s three checks</span></h2>
+      </div>
+      <ol class="three-list">
+        <li><b lang="th">ตรวจสอบเลข อย.</b><span>Check the FDA number on the label against the official database.</span></li>
+        <li><b lang="th">ตรวจสอบแหล่งที่มา</b><span>Check who is selling it and where it was made.</span></li>
+        <li><b lang="th">ตรวจสอบคำโฆษณา</b><span>Check the advertising. Supplements are not medicines and cannot cure disease.</span></li>
+      </ol>
+      <p class="three-foot"><a href="https://www.fda.moph.go.th/news/060369/" target="_blank" rel="noopener">Thai FDA, 6 March 2026 <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <span class="hotline"><svg class="icon"><use href="#i-phone"/></svg><span lang="th">สายด่วน อย.</span> <b>1556</b></span></p>
+    </section>
+
+    <section id="evidence" class="library" aria-labelledby="library-heading">
+      <div class="library-head">
+        <div>
+          <div class="section-label"><i class="section-rule"></i> REVIEWED EVIDENCE</div>
+          <h2 id="library-heading">Evidence library</h2>
+        </div>
+        <div id="libraryStats" class="library-stats"></div>
+      </div>
+      <label class="library-search"><svg class="icon"><use href="#i-search"/></svg><span class="visually-hidden">Search records</span>
+        <input id="librarySearch" type="search" placeholder="Search product, number or claim" autocomplete="off"></label>
+      <div id="libraryList" class="library-list"></div>
+      <p class="library-foot">Product records name one product. The rule covers every food supplement, including ones that have no record here. Each entry links to the official page it came from.</p>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-heading">
+      <div class="section-label"><i class="section-rule"></i> HOW IT WORKS</div>
+      <h2 id="how-heading">The AI listens and reads. <em>Official records decide.</em></h2>
+      <ol class="pipeline">
+        <li><span class="step-no">01</span><b>Capture</b><span>The Chrome extension records short overlapping windows of the selected tab’s audio and frames. Uploaded clips are cut the same way.</span></li>
+        <li><span class="step-no">02</span><b>Hear Thai speech</b><span>A Thai-tuned Whisper model transcribes the seller on the viewer’s own computer.</span></li>
+        <li><span class="step-no">03</span><b>Read the label</b><span>OCR reads the product name and registration number at both ends of each window, so a product switch cannot borrow the old label.</span></li>
+        <li><span class="step-no">04</span><b>Find the claim</b><span>Treatment, cure-all, weight-loss, safety and dosage claims are extracted. Negations, questions and reports of a warning stay quiet.</span></li>
+        <li><span class="step-no">05</span><b>Compare with records</b><span>Product alerts, registration records and FDA category rules decide the sign. Nothing outside a reviewed source can turn it red or green.</span></li>
+      </ol>
+      <div class="surfaces">
+        <article><h3>Live in Chrome</h3><p>Start once on a shopping-stream tab. Signs appear over the video while the seller is still talking.</p><span class="surface-tag">Desktop · local analyzer</span></article>
+        <article><h3>Check a saved clip</h3><p>Upload a sales clip up to 60 seconds and jump to the passage behind each finding.</p><span class="surface-tag">Local analyzer</span></article>
+        <article><h3>This page</h3><p>Type or say a claim from any app, including on a phone. The same signs, records and rules.</p><span class="surface-tag">Public · no install</span></article>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div><span>เช็กก่อนซื้อ <b>/</b> Check before buying</span><span>TSIN × OpenAI Hackathon 2026</span></div></footer>
+</body>
+</html>
