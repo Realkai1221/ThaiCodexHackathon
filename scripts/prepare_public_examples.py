@@ -1,0 +1,32 @@
+"""Refresh the files served by the public real-ad demo using the analyzer environment."""
+from pathlib import Path
+from shutil import copyfile
+
+import av
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PUBLIC = ROOT / "dist/examples"
+
+
+def poster(clip, seconds, destination):
+    with av.open(str(clip)) as video:
+        for frame in video.decode(video=0):
+            if frame.time is not None and frame.time >= seconds:
+                image = frame.to_image()
+                image.thumbnail((1080, 720))
+                image.save(destination, quality=88)
+                return
+    raise ValueError(f"No frame at {seconds} seconds in {clip.name}")
+
+
+if __name__ == "__main__":
+    PUBLIC.mkdir(exist_ok=True)
+    for name, seconds in (("planty", 0.7), ("sara", 5.1)):
+        clip = ROOT / f"web/upload/media/{name}-ad.mp4"
+        copyfile(clip, PUBLIC / clip.name)
+        poster(clip, seconds, PUBLIC / f"{name}-ad.jpg")
+        for path in (ROOT / f"tests/pre-demo/{name}-ad-report.json", ROOT / f"presentation/{name}-live-source.png"):
+            copyfile(path, PUBLIC / path.name)
+    for path in (ROOT / "web/upload/language.js", ROOT / "presentation/planty-life-spoken-warning.mp4"):
+        copyfile(path, PUBLIC / path.name)

@@ -2,7 +2,7 @@
 
 An older Thai shopper hears a seller promise a cure. Before buying, they or a family member can replay the claim and see what Thai authorities found about that product.
 
-Demo the local upload page. Start with the KÊNH REVIEW Planty Life promotion and the Pain Relief SARA commercial. Both have real Thai audio, captured excerpts and saved upload reports. The two additional counterfeit case walkthroughs use signed Thai FDA notices. [Sources and results](web/upload/media/cases.md) The public walkthrough uses prepared cues. [Local upload](http://127.0.0.1:8765/upload/) · [Public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/)
+Demo the local upload page. Start with the KÊNH REVIEW Planty Life promotion and the Pain Relief SARA commercial. Both have real Thai audio, captured excerpts and saved upload reports. The two additional counterfeit case walkthroughs use signed Thai FDA notices. [Sources and results](web/upload/media/cases.md) The public homepage plays the real excerpts with saved reports. The [staged walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/studio.html) uses prepared cues. [Local upload](http://127.0.0.1:8765/upload/) · [Public real-ad demo](https://realkai1221.github.io/ThaiCodexHackathon/)
 
 For an offline presentation fallback, use the saved cards from fresh runs of the original Thai ads. On the rehearsal Mac, Planty took 5.5 seconds and SARA took 2.5 seconds in one warm Chrome run. The cards show the exact evidence returned to the website. [Planty Life result](tests/pre-demo/planty-ad-result.png) · [SARA result](tests/pre-demo/sara-ad-result.png)
 

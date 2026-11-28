@@ -105,7 +105,7 @@ Our first user is an older Thai speaker watching a health-product sale on a phon
 - **Uploaded clips.** A viewer saves a short sales segment, selects the file on the checking website, and replays the passage associated with each finding.
 - **Website livestreams.** In desktop Chrome, the viewer starts the extension from the streaming tab’s toolbar. Findings appear over the stream, with a Stop button on the sign and in the toolbar.
 - **Phone or streaming app.** The proposed mobile integration uses the same checker inside a supported player. A companion app could also let the viewer explicitly share a supported stream with it. Access to audio, video and an on-screen overlay needs to be tested on the first target platform before promising support for that app.
-- **Hackathon demo.** Use the desktop Chrome extension on a tab playing the labelled Thai sales recreation. The [standalone player](dist/index.html) remains available as an offline fallback and rehearsal asset.
+- **Hackathon demo.** Use the desktop Chrome extension on a tab playing the labelled Thai sales recreation. The [standalone player](dist/studio.html) remains available as an offline fallback and rehearsal asset.
 
 ## Hack-day MVP
 

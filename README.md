@@ -4,7 +4,7 @@ A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Ch
 
 **Presenting the Chrome extension?** The [YouTube rehearsal guide and recordings](presentation/README.md) show the Planty Life warning and the SARA ingredient-and-strength match.
 
-Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/) plays a prepared scenario.
+Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public demo](https://realkai1221.github.io/ThaiCodexHackathon/) plays both original Thai ad excerpts and shows saved checker results and Chrome capture evidence in Thai and English.
 
 ## Live Chrome extension
 
@@ -58,9 +58,13 @@ To test a warning followed by silence, generate a separate MP4 with `python test
 
 For a Thai-speaking viewer to try the green sign and Listen, run `python tests/check-live-analyzer.py --make-test-clip /tmp/thai-checker-replay/sara.mp4 --product sara`. Play [the SARA test video](http://127.0.0.1:8770/sara.mp4) with the same local server and Chrome extension.
 
+## Public demo on GitHub Pages
+
+The public homepage plays the bundled excerpts with their saved results. Fresh clip analysis runs at the [local upload page](http://127.0.0.1:8765/upload/) after [analyzer setup](analyzer/README.md). When updating the examples, run `python scripts/prepare_public_examples.py` in the analyzer environment, commit the updated `dist/` alongside the source assets, and publish the contents of `dist/` at the root of the `gh-pages` branch. The deployed homepage is [SureKon](https://realkai1221.github.io/ThaiCodexHackathon/).
+
 ## Prerecorded player
 
-**[Play on GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Download the offline demo](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip)
+**[Play the staged walkthrough on GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/studio.html)** · [Download the offline demo](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip)
 
 **Presenting to judges?** The [62-second widescreen pitch video](https://raw.githubusercontent.com/Realkai1221/ThaiCodexHackathon/main/dist/media/presentation.mp4) includes the Thai sales audio, English narration, captions and all three findings. It plays as a standalone MP4. The [portrait sales clip](dist/media/demo.mp4) is the footage used by the interactive player.
 
@@ -88,7 +92,7 @@ Open the [local agent page](http://127.0.0.1:8767/agent/), paste a screenshot or
 
 ## Run the interactive demo
 
-Download the repository, open `dist/index.html` in a browser, and select **Play demo**. Monitoring starts enabled. The clip, evidence records, subtitles and Thai explanations are bundled. The original government source links open online.
+Download the repository, open `dist/studio.html` in a browser, and select **Play demo**. Monitoring starts enabled. The clip, evidence records, subtitles and Thai explanations are bundled. The original government source links open online.
 
 To serve the demo over HTTP, run this from the repository root and open [the local player](http://localhost:8000).
 
@@ -111,7 +115,7 @@ Use the chapter buttons to rehearse a scene. Switch monitoring off during a find
 
 The film is an AI-generated photographic reenactment with camera movement and synthetic Thai speech. Its transcript and visible label details are annotated in advance. As the video plays, this standalone player compares the annotations available at the current playback time with the reviewed records. The [team brief](agent.md) explains the product direction and pitch.
 
-The player lives in `dist/index.html`, `dist/styles.css` and `dist/player.js`. After changing cue times or evidence, run the playback checks with Node.js.
+The staged player lives in `dist/studio.html`, `dist/styles.css` and `dist/player.js`. After changing cue times or evidence, run the playback checks with Node.js.
 
 ```sh
 node --test tests/playback.test.cjs
