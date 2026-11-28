@@ -27,5 +27,8 @@ Clicking the panel’s source link opened a new tab. Thailand’s Anti-Fake News
 | 1 | 0:00 | Standard | No red sign through 0:42.86, then a [YouTube playback error](rehearsal-evidence/planty-1080p-miss-from-0.jpg). |
 | 2 | 0:05 | Standard | No red sign through 0:46.73, then a [YouTube playback error](rehearsal-evidence/planty-1080p-miss-from-5.jpg). |
 | 3 | 0:00 | Theater | Red printed-claim warning at 0:03.63. The official source opened. |
+| 4 | 0:00 | Theater | Red printed-claim warning at **0:01.85**. The official source opened again. [Watch the 13-second repeat](rehearsal-evidence/planty-1080p-theater-repeat.mp4?raw=true) |
 
-All three attempts used the same checkout and selected **1080p HD** in YouTube. Player samples confirmed 1920×1080 at normal speed with sound enabled at the start. The theater attempt used a separate analyzer on port 18866 with the presentation laptop’s speech-model configuration. The successful warning came from the printed-claim check.
+On the repeat, the extension still showed monitoring at 0:01.77 on the YouTube clock. The same red warning was visible at 0:01.85, **1.78 seconds earlier** than on the first theater run. The recording shows the ad playing, the warning appearing, and the open panel with the printed Thai quote.
+
+All four attempts used the same checkout and selected **1080p HD** in YouTube. Player samples confirmed 1920×1080 at normal speed with sound enabled at the start. Both theater runs used a separate analyzer on port 18866 with the presentation laptop’s speech-model configuration.
