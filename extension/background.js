@@ -1,6 +1,7 @@
 "use strict";
 
 const API = "http://127.0.0.1:8765";
+const AGENT = "http://127.0.0.1:8767/api/agent/investigate";
 const offscreenUrl = chrome.runtime.getURL("offscreen.html");
 const popupUrl = chrome.runtime.getURL("popup.html");
 const idle = { active: false, tabId: null, tabTitle: "", status: "idle", message: "", finding: null };
@@ -94,6 +95,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const current = await state();
       return current.active && !await hasRecorder() ? finish(current) : current;
     });
+  } else if (message.type === "INVESTIGATE" && popup && Number.isInteger(message.tabId)) {
+    result = investigate(message.tabId, message.windowId);
   } else if (message.type === "START" && popup) {
     result = serialize(() => start(message.tabId));
   } else if (message.type === "STOP" && (popup || Number.isInteger(tabId))) {
@@ -133,6 +136,34 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   result.then(value => reply(value ?? null), err => reply({ error: err.message }));
   return true;
 });
+
+// AI investigation: a screenshot of the tab plus the last words the live checker
+// heard go to the local agent (analyzer/agent_api.py), which uses OpenAI. The
+// result is stored so the popup can close and reopen while the agent works.
+async function investigate(tabId, windowId) {
+  const started = { status: "running", tabId, startedAt: Date.now() };
+  await chrome.storage.session.set({ investigation: started });
+  let outcome;
+  try {
+    const image = await chrome.tabs.captureVisibleTab(windowId, { format: "jpeg", quality: 85 });
+    const current = await state();
+    const heard = current.active && current.tabId === tabId ? current.finding : null;
+    const response = await fetch(AGENT, {
+      method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", redirect: "error",
+      body: JSON.stringify({ image, transcript: heard?.transcript || "", label: "" }),
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "The agent returned HTTP " + response.status + ".");
+    outcome = { status: "done", tabId, result: data };
+  } catch (err) {
+    const offline = err instanceof TypeError;
+    outcome = { status: "error", tabId, error: offline ? "Start the AI agent first: python3 -m analyzer.agent_api" : String(err.message || err) };
+  }
+  const latest = (await chrome.storage.session.get("investigation")).investigation;
+  if (latest?.startedAt === started.startedAt) await chrome.storage.session.set({ investigation: { ...outcome, startedAt: started.startedAt } });
+  return outcome;
+}
 
 function stopTab(tabId) {
   serialize(async () => {

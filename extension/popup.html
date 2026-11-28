@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="popup.css">
   <script defer src="copy.js"></script>
   <script defer src="popup.js"></script>
+  <script defer src="agent-popup.js"></script>
 </head>
 <body>
   <header>
@@ -31,6 +32,18 @@
       <span id="findingEnglish" lang="en"></span>
       <p id="findingDetail"></p>
       <a id="source" target="_blank" rel="noopener noreferrer" hidden></a>
+    </section>
+    <section id="agent" class="agent" aria-labelledby="agentHeading">
+      <h2 id="agentHeading">ให้ AI ตรวจสินค้า <span lang="en">AI product check</span></h2>
+      <button id="investigate" type="button"><span>ตรวจสินค้าในภาพนี้</span><span lang="en">Investigate this product</span></button>
+      <p class="agent-note" lang="en">Sends a screenshot of this tab and the last words heard to the local AI agent, which reads the label with OpenAI and searches official Thai FDA sites.</p>
+      <div id="agentResult" hidden aria-live="polite" aria-atomic="true">
+        <div class="finding-head"><b id="agentMark" aria-hidden="true"></b><strong id="agentTitle"></strong></div>
+        <span id="agentEnglish" lang="en"></span>
+        <p id="agentDetail"></p>
+        <p id="agentSeen" class="agent-seen" lang="en"></p>
+        <div id="agentLinks"></div>
+      </div>
     </section>
     <details>
       <summary>แป้นพิมพ์ลัด · <span lang="en">Keyboard shortcuts</span></summary>

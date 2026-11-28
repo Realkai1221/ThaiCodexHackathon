@@ -58,6 +58,24 @@ For a Thai-speaking viewer to try the green sign and Listen, run `python tests/c
 
 **Presenting to judges?** The [62-second widescreen pitch video](https://raw.githubusercontent.com/Realkai1221/ThaiCodexHackathon/main/dist/media/presentation.mp4) includes the Thai sales audio, English narration, captions and all three findings. It plays as a standalone MP4. The [portrait sales clip](dist/media/demo.mp4) is the footage used by the interactive player.
 
+## AI product investigator
+
+The agent answers “Is this product what they say?” from a frame of the shopping video and the seller’s words.
+
+1. **Look.** A GPT vision model copies what the frame shows: product name, registration or notification number, form and ingredients. It also lists the seller’s health claims, and code drops any quote that is not in the transcript.
+2. **Reviewed records.** The product is checked against the same Thai FDA alerts, registration record and supplement rule as the public checker.
+3. **Official search.** OpenAI web search looks only at `fda.moph.go.th`, `oryor.com` and `antifakenewscenter.com`. This computer then opens each cited page and keeps it only if the page itself names the product or shows its number.
+4. **Decide.** Fixed rules, not the model, choose the sign. A drug registration number gets a link to its Thai FDA record, which may only open from Thailand.
+
+A green sign confirms registration details, not that a particular pack is genuine. A video cannot show what is inside it.
+
+```sh
+export OPENAI_API_KEY=...          # keep it out of the repository
+python3 -m analyzer.agent_api      # no installs needed
+```
+
+Open the [local agent page](http://127.0.0.1:8767/agent/), paste a screenshot or pick a sample frame, and select **Investigate**. In Chrome, reload the extension, open its popup on the shopping tab and choose **Investigate this product**. The extension sends a screenshot of the tab and the last words the live checker heard. Set `AGENT_MODEL` to change the model (default `gpt-4.1`). Run the tests with `python3 -m unittest analyzer.test_agent -v`.
+
 ## Check a claim on the public site
 
 **[Check a claim](https://realkai1221.github.io/ThaiCodexHackathon/check.html)** works on any phone or laptop with no install. Type or say (Chrome, Edge or Safari) what the seller said and add the name or number on the label. The page returns the same signs as the extension: an official warning, a label match, a rule finding, or *unable to verify*. It shows how each result was decided and links the dated source. Matching runs in the browser against [reviewed records](dist/data/records.js): four product records from Thai FDA notices and one FDA rule that covers every food supplement. Link a case directly with `check.html?case=planty`, `sara`, `ya-phi-bok`, `black-magic`, `any-supplement`, `hidden` or `negated`. Run its checks with `node --test tests/claim-check.test.cjs`.
