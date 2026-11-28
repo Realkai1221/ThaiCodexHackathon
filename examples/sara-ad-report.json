@@ -1,0 +1,23 @@
+{
+  "durationMs": 8520,
+  "checkedWindows": 3,
+  "totalWindows": 3,
+  "findings": [],
+  "screenComparisons": [
+    {
+      "startMs": 5000,
+      "endMs": 5500,
+      "titleTh": "ฉลากระบุพาราเซตามอล 500 มก. ต่อเม็ด ตรงกับข้อมูลทะเบียนยา",
+      "titleEn": "Printed paracetamol 500 mg per tablet matches a Thai registry entry",
+      "detailTh": "อ่านชื่อซาร่า ตัวยาพาราเซตามอล และความแรง 500 มิลลิกรัมต่อเม็ดได้จากภาพ ข้อมูลส่วนนี้ตรงกับทะเบียนยาที่อ้างอิง การเปรียบเทียบนี้ครอบคลุมเฉพาะตัวยาและความแรงบนฉลาก",
+      "detailEn": "The visible SARA label and the cited Thai drug record both list paracetamol 500 mg per tablet. This comparison covers the printed ingredient and strength only.",
+      "labelText": "SaRa\nPARACETAMOL TABLETS 500 mg",
+      "source": {
+        "title": "Thai FDA drug registration 1A 821/43",
+        "titleTh": "อย. · ทะเบียนยา 1A 821/43",
+        "date": "2025-06-30",
+        "url": "https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz"
+      }
+    }
+  ]
+}

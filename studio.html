@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123d35">
+  <meta name="description" content="Watch a Thai shopping-stream recreation and see the claims checked against published health records.">
+  <title>ชัวร์ก่อน (SureKon) — Livestream demo</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./player.js"></script>
+</head>
+<body data-playback="ready" data-signal="quiet">
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-mark" viewBox="0 0 32 32"><path d="M4 12V6a2 2 0 0 1 2-2h6m8 0h6a2 2 0 0 1 2 2v6m0 8v6a2 2 0 0 1-2 2h-6m-8 0H6a2 2 0 0 1-2-2v-6"/><path d="m10 16 4.5 4.5L23 12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8c0-1 1-1.5 1.8-1l13 7.2a1.2 1.2 0 0 1 0 2l-13 7.2c-.8.5-1.8 0-1.8-1z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="m11 5-5 4H3v6h3l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-muted" viewBox="0 0 24 24"><path d="m11 5-5 4H3v6h3l5 4zm5 4 6 6m0-6-6 6"/></symbol>
+    <symbol id="i-captions" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 10a2.6 2.6 0 1 0 0 4m8-4a2.6 2.6 0 1 0 0 4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c3-1 6-.7 9 1.2C15 4.3 18 4 21 5v14c-3-1-6-.7-9 1.2C9 18.3 6 18 3 19zM12 6v14"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><path d="M7 7v9m10-8v2a5 5 0 0 1-5 5H7"/><circle cx="7" cy="4.5" r="2.5"/><circle cx="7" cy="19" r="2.5"/><circle cx="17" cy="5.5" r="2.5"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </svg>
+  <a class="skip-link" href="#studio">Skip to the player</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="./" class="brand" aria-label="SureKon, home">
+        <span class="brand-mark"><svg class="icon"><use href="#i-mark"/></svg></span>
+        <span class="brand-type"><strong lang="th">ชัวร์ก่อน</strong><span>SureKon</span></span>
+      </a>
+      <nav class="top-nav" aria-label="Site navigation">
+        <a href="./">Real ads</a><a href="#studio" class="current">Demo studio</a><a href="./check.html">Check a claim</a><a href="./check.html#evidence">Evidence</a>
+      </nav>
+      <a class="repo" href="https://github.com/Realkai1221/ThaiCodexHackathon" target="_blank" rel="noopener"><svg class="icon"><use href="#i-git"/></svg><span>GitHub</span><svg class="icon external"><use href="#i-arrow"/></svg></a>
+    </div>
+  </header>
+  <main id="studio" class="main-wrap">
+    <div class="intro">
+      <div>
+        <div class="section-label"><i class="section-rule"></i> DEMO STUDIO</div>
+        <h1>Livestream <em>check.</em></h1>
+        <p>Watch a Thai shopping stream with an assistant that checks the seller’s claims as you listen.</p>
+      </div>
+      <div class="intro-actions">
+        <a class="pitch-download try-own" href="./check.html"><svg class="icon"><use href="#i-check"/></svg> Check your own claim</a>
+        <a class="pitch-download" href="./media/presentation.mp4" download><svg class="icon"><use href="#i-download"/></svg> Download pitch video</a>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="preview" aria-labelledby="preview-heading">
+        <div class="preview-heading">
+          <h2 id="preview-heading"><svg class="icon"><use href="#i-signal"/></svg>Stream preview</h2>
+          <span class="replay-label"><i></i> PRERECORDED</span>
+        </div>
+        <div class="stage">
+          <span class="stage-frame" aria-hidden="true"></span>
+          <div class="phone">
+            <video id="streamVideo" playsinline preload="metadata" poster="./media/poster.jpg" aria-label="Thai shopping livestream recreation">
+              <source src="./media/demo.mp4" type="video/mp4">
+              Your browser cannot play this video. <a href="./media/demo.mp4">Open the demo clip</a>.
+            </video>
+            <div class="phone-shade" aria-hidden="true"></div>
+            <button id="posterPlay" class="poster-play" type="button" aria-label="Play the demo clip">
+              <span class="poster-play-circle"><svg class="icon"><use href="#i-play"/></svg></span>
+              <span>Play demo</span>
+            </button>
+            <button id="alertBanner" class="alert-banner" type="button" data-state="idle" hidden aria-label="View finding details">
+              <span id="alertIcon" aria-hidden="true"></span>
+              <span class="alert-copy"><strong id="alertThai" lang="th"></strong><span id="alertEnglish"></span></span>
+              <svg class="icon"><use href="#i-chevron"/></svg>
+            </button>
+            <div id="captionText" class="subtitles" hidden></div>
+          </div>
+        </div>
+        <div class="player-controls" role="group" aria-label="Video controls">
+          <button id="playToggle" class="control play-toggle" type="button" aria-label="Play">
+            <svg class="icon" id="playIcon"><use href="#i-play"/></svg><svg hidden class="icon" id="pauseIcon"><use href="#i-pause"/></svg>
+          </button>
+          <span class="clock"><span id="currentTime">0:00</span><span class="slash">/</span><span id="duration">–:––</span></span>
+          <input id="seek" type="range" min="0" max="100" step=".1" value="0" aria-label="Seek through clip">
+          <button id="ccToggle" type="button" class="control" aria-label="English subtitles" aria-pressed="true" title="English subtitles"><svg class="icon"><use href="#i-captions"/></svg></button>
+          <button id="muteToggle" type="button" class="control" aria-label="Mute clip" aria-pressed="false" title="Clip audio"><svg class="icon speaker"><use href="#i-speaker"/></svg><svg class="icon muted"><use href="#i-muted"/></svg></button>
+        </div>
+        <p class="method-note">AI-generated reenactment · Checks use timed speech and label cues.</p>
+        <p id="demoStatus" class="demo-status" role="status"></p>
+      </section>
+      <div class="desk">
+        <section class="monitor-panel" aria-labelledby="monitor-heading">
+          <div class="monitor-head">
+            <h2 id="monitor-heading">Stream monitor</h2>
+            <button id="monitorToggle" type="button" role="switch" aria-checked="true" aria-label="Automatic stream monitoring"><span class="switch-track" aria-hidden="true"><i></i></span><span id="monitorLabel">On</span></button>
+          </div>
+          <section id="evidenceCard" class="evidence" aria-label="Current finding" data-state="idle" aria-live="polite" aria-atomic="true" tabindex="-1">
+            <div class="finding-line"><span class="finding-symbol" aria-hidden="true"><svg class="icon"><use href="#i-signal"/></svg></span><span id="evidenceStatus">Awaiting playback</span></div>
+            <h3 id="evidenceTitle">Ready to check</h3>
+            <p id="evidenceText">Play the Thai sales clip. Findings appear automatically as the presenter speaks.</p>
+            <div id="quoteWrap" hidden><div class="quote-label">FROM THE STREAM</div><blockquote id="evidenceQuote"></blockquote></div>
+            <div class="evidence-actions">
+              <a id="sourceLink" href="#sources" hidden target="_blank" rel="noopener"><span data-source-label>Official source</span> <svg class="icon"><use href="#i-arrow"/></svg></a>
+              <button id="listenButton" hidden type="button"><svg class="icon"><use href="#i-speaker"/></svg><span data-listen-label>ฟังคำอธิบาย · Listen in Thai</span></button>
+            </div>
+          </section>
+        </section>
+        <section class="chapters" aria-labelledby="chapter-heading">
+          <div class="chapter-heading"><h2 id="chapter-heading">Clip chapters</h2><span>03 SCENES</span></div>
+          <div class="chapter-list">
+            <button type="button" data-chapter="0" aria-label="Play treatment claim chapter">
+              <img src="./media/scene-1.jpg" alt="" width="64" height="48"><span class="chapter-copy"><span class="chapter-kicker">01 / TREATMENT CLAIM</span><strong>Planty Life cream</strong></span><span class="chapter-arrow"><svg class="icon"><use href="#i-play"/></svg></span>
+            </button>
+            <button type="button" data-chapter="1" aria-label="Play label check chapter">
+              <img src="./media/scene-2.jpg" alt="" width="64" height="48"><span class="chapter-copy"><span class="chapter-kicker">02 / LABEL CHECK</span><strong>SARA medicine</strong></span><span class="chapter-arrow"><svg class="icon"><use href="#i-play"/></svg></span>
+            </button>
+            <button type="button" data-chapter="2" aria-label="Play unclear label chapter">
+              <img src="./media/scene-3.jpg" alt="" width="64" height="48"><span class="chapter-copy"><span class="chapter-kicker">03 / UNCLEAR LABEL</span><strong>Unidentified product</strong></span><span class="chapter-arrow"><svg class="icon"><use href="#i-play"/></svg></span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <section id="sources" class="sources" aria-labelledby="sources-heading">
+      <details>
+        <summary><span><svg class="icon"><use href="#i-book"/></svg><strong id="sources-heading">Evidence sources</strong></span><span class="summary-action">View records <svg class="icon"><use href="#i-chevron"/></svg></span></summary>
+        <div class="source-list">
+          <a href="https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/" target="_blank" rel="noopener"><span>Planty Life advertising alert<small>Anti-Fake News Center Thailand · 24 November 2026</small></span><svg class="icon"><use href="#i-arrow"/></svg></a>
+          <a href="https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&amp;rctype=1A&amp;register=MUEgODIxLzQz" target="_blank" rel="noopener"><span>SARA registration record<small>Thai FDA · 1A 821/43 · 30 June 2025</small></span><svg class="icon"><use href="#i-arrow"/></svg></a>
+          <a href="https://cemc.fda.moph.go.th/press-release/324" target="_blank" rel="noopener"><span>Livestream sales warning<small>Thai FDA · 30 October 2026</small></span><svg class="icon"><use href="#i-arrow"/></svg></a>
+        </div>
+      </details>
+    </section>
+    <noscript><p>This demo needs JavaScript to show findings. <a href="./media/demo.mp4">Open the clip</a>.</p></noscript>
+  </main>
+  <footer class="footer"><div><span>ชัวร์ก่อน <b>/</b> SureKon</span><span>TSIN × OpenAI Hackathon 2026</span></div></footer>
+</body>
+</html>
