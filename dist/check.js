@@ -47,6 +47,47 @@
     link.title = sourceTitle(source);
   }
 
+  // The FDA detail pages could not be reached from Thailand during verification.
+  // Use the official registration search without sending anything the user typed.
+  const drugSearchUrl = "https://pertento.fda.moph.go.th/FDA_SEARCH_DRUG/SEARCH_DRUG/frm_search_drug.aspx";
+  const drugLink = el("a", { id: "drugLookupLink", target: "_blank", rel: "noopener noreferrer", "aria-describedby": "drugLookupNote" });
+  const copyLabel = el("span");
+  const copyNumber = el("bdi", { dir: "ltr" });
+  const copyButton = el("button", { id: "copyDrugNumber", type: "button" }, copyLabel, " ", copyNumber);
+  const drugNote = el("p", { id: "drugLookupNote", class: "detail-en" });
+  const drugLookup = el("div", { hidden: true }, el("div", { class: "result-actions" }, drugLink, copyButton), drugNote);
+  card.append(drugLookup);
+
+  function renderDrugLookup(number) {
+    const registration = number?.kind === "drug" ? number.canonical : "";
+    drugLookup.hidden = !registration;
+    copyNumber.textContent = registration;
+    if (!registration) { drugLink.removeAttribute("href"); return; }
+    drugLink.href = drugSearchUrl;
+    drugLink.textContent = t("ตรวจเลขทะเบียนนี้ที่เว็บไซต์ อย. ↗", "Check this number on the Thai FDA site ↗");
+    drugLink.setAttribute("aria-label", drugLink.textContent + t(" (เปิดในแท็บใหม่)", " (opens in a new tab)"));
+    copyLabel.textContent = t("คัดลอก", "Copy");
+    drugNote.textContent = t("คัดลอกเลขแล้ววางในช่องเลขทะเบียนตำรับยาบนเว็บไซต์ อย. เพื่อเทียบชื่อ ตัวยา และสถานะทะเบียน",
+      "Paste the number into the Thai FDA registration search. Compare the name, ingredient and registration status yourself.");
+  }
+
+  copyButton.addEventListener("click", async () => {
+    const registration = copyNumber.textContent;
+    try {
+      await navigator.clipboard.writeText(registration);
+      if (copyNumber.textContent === registration) copyLabel.textContent = t("คัดลอกแล้ว", "Copied");
+    } catch {
+      if (copyNumber.textContent !== registration) return;
+      const range = document.createRange();
+      range.selectNodeContents(copyNumber);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      drugNote.textContent = t("เลือกเลขทะเบียนไว้แล้ว ใช้คำสั่งคัดลอกแล้วนำไปค้นหาที่เว็บไซต์ อย.",
+        "The registration number is selected. Use Copy, then paste it into the Thai FDA search.");
+    }
+  });
+
   function step(tone, mark, title, ...body) {
     return el("li", null, el("span", { class: "trace-mark", "data-tone": tone, "aria-hidden": "true", text: mark }),
       el("span", { class: "trace-copy" }, el("b", { text: title }), ...body));
@@ -114,6 +155,7 @@
     $("detailEn").textContent = result.detailEn;
     setLink($("sourceLink"), result.source);
     setLink($("alsoLink"), result.alsoSource);
+    renderDrugLookup(result.identity.number);
     listen.hidden = !thaiVoice() || result.state === "idle";
     renderTrace(result);
     if (changed) { card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash"); }
@@ -317,6 +359,7 @@
     renderTrace(current);
     setLink($("sourceLink"), current.source);
     setLink($("alsoLink"), current.alsoSource);
+    renderDrugLookup(current.identity.number);
     updateMic();
     updateListenLabel();
   });

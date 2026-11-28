@@ -1,7 +1,8 @@
 // Public claim checker (dist/check.html). Run: node --test tests/claim-check.test.cjs
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { check } = require("../dist/claim-engine.js");
+const { check, identify, fdaDrugLink } = require("../dist/claim-engine.js");
+const { records } = require("../dist/data/records.js");
 
 const cases = [
   // Product alerts from Thai FDA notices.
@@ -56,4 +57,54 @@ test("a label match names only the matched details", () => {
   const r = check(cases[6][1]);
   assert.deepEqual(r.matched, ["ingredient", "strength", "registration"]);
   assert.match(r.detailEn, /only/);
+});
+
+test("SARA registration formats produce its exact reviewed FDA URL", () => {
+  const expected = records.find(record => record.id === "sara-500").source.url;
+  for (const label of ["1A 821/43", "1a821/43", "1A 821 / 43", "1A 00821/43", "๑a ๘๒๑/๔๓"]) {
+    const number = identify(label, "").number;
+    assert.equal(number.canonical, "1A 821/43");
+    assert.equal(fdaDrugLink(number), expected);
+    assert.equal(fdaDrugLink(label), expected);
+  }
+});
+
+test("short serials are padded only in rcno and base64 padding is URL-encoded", () => {
+  const number = check({ label: "Private label · Reg. 2a 5/60", said: "Private seller comment" }).identity.number;
+  assert.equal(number.canonical, "2A 5/60");
+  assert.equal(fdaDrugLink(number), "https://ndi.fda.moph.go.th/drug_detail/index/?rcno=6000005&rctype=2A&register=MkEgNS82MA%3D%3D");
+  assert.equal(identify("2A 00000/60", "").number.canonical, "2A 0/60");
+});
+
+test("a drug registration from either field remains available across verdicts", () => {
+  for (const [input, state, canonical] of [
+    [{ said: "Reg. 2a 5/60" }, "quiet", "2A 5/60"],
+    [{ said: "treats arthritis", label: "2A 99 / 60" }, "unknown", "2A 99/60"],
+    [{ said: "พาราเซตามอล 500 มิลลิกรัม", label: "ซาร่า 1A 821/43" }, "match", "1A 821/43"],
+    [{ said: "Reg. 2A 5/60", label: "Planty Life" }, "warning", "2A 5/60"],
+    [{ said: "พาราเซตามอล 500 มิลลิกรัม", label: "12-3-45678-9-0123" }, "unknown", null],
+    [{ said: "treats arthritis" }, "unknown", null]
+  ]) {
+    const result = check(input);
+    assert.equal(result.state, state);
+    assert.equal(result.identity.number?.canonical ?? null, canonical);
+    assert.equal(fdaDrugLink(result.identity.number), fdaDrugLink(canonical));
+  }
+});
+
+test("lookup normalization preserves the original verdict for a zero-padded serial", () => {
+  const result = check({ said: "พาราเซตามอล 500 มิลลิกรัม", label: "1A 00821/43" });
+  assert.equal(result.identity.number.key, "1A00821/43");
+  assert.equal(result.identity.by, null);
+  assert.equal(result.state, "unknown");
+  assert.equal(result.identity.number.canonical, "1A 821/43");
+  assert.equal(fdaDrugLink(result.identity.number), records.find(r => r.id === "sara-500").source.url);
+});
+
+test("missing, non-drug and malformed registrations produce no FDA drug link", () => {
+  for (const number of [null, undefined, identify("12-3-45678-9-0123", "").number,
+    identify("1234567890123", "").number, "12-3-45678-9-0123", "1A 821/430",
+    "text preceding 1A 821/43", { kind: "drug", key: "2A5/60&extra=private" }]) {
+    assert.equal(fdaDrugLink(number), null);
+  }
 });
