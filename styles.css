@@ -221,15 +221,17 @@ h1 em { font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif; font
 }
 @media (max-width: 370px) {
   .masthead-inner,.main-wrap,.footer > div { padding-inline: 11px; }
-  .top-nav .current { display: none; }
   .preview-heading h2 { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *,*::before,*::after { animation-duration: .001s !important; transition-duration: .001s !important; }
 }
-@media (max-width: 685px) {
-  .top-nav a[href="./check.html#evidence"] { display: none; }
+@media (max-width: 1050px) {
+  .masthead-inner { height: auto; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding-block: 8px; }
+  .masthead-inner .repo { margin-left: auto; }
+  .top-nav { order: 1; width: 100%; margin: 0; flex-wrap: wrap; gap: 0 18px; }
+  .top-nav a { height: auto; padding-block: 6px; white-space: nowrap; }
 }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .try-own { background: var(--teal); color: var(--lime); border-color: var(--teal); }

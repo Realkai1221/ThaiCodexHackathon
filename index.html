@@ -5,12 +5,23 @@
   <meta name="theme-color" content="#123d35"><meta name="description" content="ชมโฆษณาสุขภาพภาษาไทย ตรวจคำกล่าวและฉลากกับข้อมูลของ อย. — Watch original Thai ads and inspect their evidence with SureKon.">
   <title>ชัวร์ก่อน (SureKon) · ตรวจโฆษณาสุขภาพไทย</title>
   <link rel="stylesheet" href="./real-ads.css">
+  <link rel="stylesheet" href="./check.css">
   <script defer src="./examples/language.js"></script><script defer src="./real-ads.js"></script>
+  <script defer src="./data/records.js"></script>
+  <script defer src="./claim-engine.js"></script>
+  <script defer src="./check.js"></script>
 </head>
 <body>
 <a href="#ads" class="skip" data-en="Skip to the ads">ข้ามไปยังตัวอย่าง</a>
 <header><div class="bar shell"><a class="brand" href="./" aria-label="ชัวร์ก่อน SureKon"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 12V6a2 2 0 0 1 2-2h6m8 0h6a2 2 0 0 1 2 2v6m0 8v6a2 2 0 0 1-2 2h-6m-8 0H6a2 2 0 0 1-2-2v-6m6-4 4.5 4.5L23 12"/></svg><b>ชัวร์ก่อน</b><span>SureKon</span></a>
-<nav aria-label="เมนู" data-en-aria-label="Navigation"><a href="#ads" data-en="Ad checks">คลิปโฆษณา</a><a href="#extension" data-en="Chrome extension">ส่วนขยาย Chrome</a><a href="./check.html" data-en="Check a claim">ตรวจข้อความ</a></nav>
+<nav aria-label="เมนู" data-en-aria-label="Navigation">
+  <a href="#ads" data-en="Ad checks">คลิปโฆษณา</a>
+  <a href="#extension" data-en="Presentation demos">วิดีโอสาธิต</a>
+  <a href="#checker" data-en="Check a claim">ตรวจคำกล่าวอ้าง</a>
+  <a href="#evidence" data-en="Evidence">หลักฐาน</a>
+  <a href="#how" data-en="How it works">วิธีการทำงาน</a>
+  <a href="http://127.0.0.1:8765/upload/" data-en="Upload MP4">อัปโหลด MP4</a>
+</nav>
 <div class="language-switch" role="group" aria-label="เลือกภาษา" data-en-aria-label="Language"><button lang="th" type="button" data-locale="th" aria-pressed="true">ไทย</button><button lang="en" type="button" data-locale="en" aria-pressed="false">English</button></div></div></header>
 <main class="shell">
   <section class="intro" aria-labelledby="intro-heading"><div><h1 id="intro-heading" data-en="Check a Thai health ad">เช็กก่อนเชื่อโฆษณาสุขภาพ</h1>
@@ -66,7 +77,111 @@ PARACETAMOL TABLETS 500 mg</blockquote>
     </details>
     <a href="https://github.com/Realkai1221/ThaiCodexHackathon/blob/main/presentation/rehearsal-2026-11-28.md" class="source" target="_blank" rel="noopener noreferrer" data-en="Rehearsal notes, including a missed warning ↗">ผลการซ้อม รวมถึงครั้งที่ไม่ขึ้นป้ายเตือน ↗</a>
   </section>
+  <div class="claim-checker">
+    <svg class="icon-defs" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="m11 5-5 4H3v6h3l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+    </svg>
+    <div id="checker" class="checker-intro">
+      <h2 id="checker-heading" data-en="Check a claim">ตรวจคำโฆษณา</h2>
+      <p data-en="Type or say what the seller said. Add the name or number on the label if you have it.">พิมพ์หรือพูดตามที่ผู้ขายบอก ถ้ามีฉลาก ให้ใส่ชื่อผลิตภัณฑ์หรือเลขบนฉลากด้วย</p>
+      <p class="privacy-note"><span data-en="Typed text stays in your browser. Voice input uses your browser’s speech service.">ข้อความที่พิมพ์จะอยู่ในเบราว์เซอร์ของคุณ ส่วนการพูดใช้บริการรู้จำเสียงของเบราว์เซอร์</span> <a href="#upload" data-en="Have a video? Check an MP4">ถ้ามีวิดีโอ ตรวจไฟล์ MP4 ได้ที่นี่</a></p>
+    </div>
+    <div class="check-grid">
+      <section class="ask" aria-labelledby="ask-heading">
+        <div class="ask-head">
+          <h2 id="ask-heading" data-en="What did you hear?">ผู้ขายพูดว่าอะไร</h2>
+          <span class="replay-label"><i></i> <span data-en="Runs in your browser">ตรวจบนเบราว์เซอร์ของคุณ</span></span>
+        </div>
+        <form id="checkForm" class="ask-body" novalidate>
+          <label for="said" class="field-label"><span data-en="What the seller said">คำพูดของผู้ขาย</span></label>
+          <div class="said-wrap">
+            <textarea id="said" lang="th" rows="3" maxlength="600" placeholder="เช่น ครีมนี้ใช้รักษาข้ออักเสบได้ค่ะ" autocomplete="off"></textarea>
+            <button id="micButton" type="button" class="mic" aria-pressed="false"><svg class="icon"><use href="#i-mic"/></svg><span data-mic-label lang="th">พูด</span></button>
+          </div>
+          <p id="micStatus" class="mic-status" role="status"></p>
+          <label for="label" class="field-label"><span data-en="Name or number on the label">ชื่อหรือเลขบนฉลาก</span> <small data-en="Optional">ไม่จำเป็น</small></label>
+          <input id="label" lang="th" type="text" maxlength="160" placeholder="เช่น Planty Life · 1A 821/43 · 10-1-26261-5-0252" autocomplete="off">
+          <button type="submit" class="check-button"><span data-en="Check claim">ตรวจคำโฆษณา</span></button>
+        </form>
+        <div class="samples" aria-labelledby="samples-heading">
+          <h3 id="samples-heading" data-en="Try a real case">ลองกรณีตัวอย่าง</h3>
+          <p class="samples-note" data-en="Products and numbers come from Thai FDA notices. The sentences are recreations.">ชื่อและเลขผลิตภัณฑ์มาจากประกาศของ อย. ส่วนคำพูดเป็นตัวอย่างที่จำลองขึ้น</p>
+          <div id="sampleList" class="sample-list"></div>
+        </div>
+      </section>
+
+      <section class="answer" aria-labelledby="answer-heading">
+        <h2 id="answer-heading" class="visually-hidden" data-en="Result">ผลการตรวจ</h2>
+        <div id="resultCard" class="result" data-state="idle" aria-live="polite" aria-atomic="true" tabindex="-1">
+          <div class="sign">
+            <span id="signIcon" class="sign-icon" aria-hidden="true">·</span>
+            <span class="sign-copy"><strong id="signTh" lang="th">พร้อมตรวจ</strong><span id="signEn">Ready to check</span></span>
+          </div>
+          <p id="detailTh" class="detail-th" lang="th"></p>
+          <p id="detailEn" class="detail-en"></p>
+          <div class="result-actions">
+            <a id="sourceLink" hidden target="_blank" rel="noopener"><span data-source-label>Official source</span><svg class="icon"><use href="#i-arrow"/></svg></a>
+            <a id="alsoLink" hidden target="_blank" rel="noopener" class="secondary"><span data-source-label>Related notice</span><svg class="icon"><use href="#i-arrow"/></svg></a>
+            <button id="listenButton" type="button" hidden aria-pressed="false"><svg class="icon"><use href="#i-speaker"/></svg><span data-listen-label lang="th">ฟังคำอธิบาย</span></button>
+          </div>
+        </div>
+        <section class="trace" aria-labelledby="trace-heading">
+          <h3 id="trace-heading" data-en="How this was decided">ระบบตัดสินอย่างไร</h3>
+          <ol id="traceList" class="trace-list"></ol>
+          <p class="trace-foot" data-en="A match confirms only the named label details. A warning repeats what the cited authority published. When evidence is missing, the checker says so instead of guessing.">ผลที่ตรงทะเบียนยืนยันเฉพาะรายละเอียดบนฉลากที่ตรวจพบ ป้ายเตือนอ้างอิงประกาศของหน่วยงาน หากข้อมูลไม่พอ ระบบจะแจ้งว่ายังยืนยันไม่ได้</p>
+        </section>
+      </section>
+    </div>
+
+    <section class="three-checks" aria-labelledby="three-heading">
+      <div>
+        <div class="section-label"><i class="section-rule"></i> <span data-en="Before you order">ก่อนสั่งซื้อ</span></div>
+        <h2 id="three-heading" data-en="The Thai FDA’s three checks before buying">ตรวจ 3 ต. ก่อนซื้อ ตามคำแนะนำของ อย.</h2>
+      </div>
+      <ol class="three-list">
+        <li><b data-en="Check the FDA number">ตรวจสอบเลข อย.</b><span data-en="Check the FDA number on the label against the official database.">เทียบเลขบนฉลากกับเลขในฐานข้อมูลของ อย.</span></li>
+        <li><b data-en="Check the source">ตรวจสอบแหล่งที่มา</b><span data-en="Check who is selling it and where it was made.">ดูว่าใครเป็นผู้ขาย และผลิตที่ไหน</span></li>
+        <li><b data-en="Check the advertising">ตรวจสอบคำโฆษณา</b><span data-en="Check the advertising. Supplements are not medicines and cannot cure disease.">ตรวจคำโฆษณา อาหารเสริมไม่ใช่ยาและรักษาโรคไม่ได้</span></li>
+      </ol>
+      <p class="three-foot"><a href="https://www.fda.moph.go.th/news/060369/" target="_blank" rel="noopener"><span data-en="Thai FDA · 6 March 2026">สำนักงานคณะกรรมการอาหารและยา · 6 มีนาคม 2569</span> <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <span class="hotline"><svg class="icon"><use href="#i-phone"/></svg><span data-en="Thai FDA hotline">สายด่วน อย.</span> <b>1556</b></span></p>
+    </section>
+
+    <section id="evidence" class="library" aria-labelledby="library-heading">
+      <div class="library-head">
+        <div>
+          <h2 id="library-heading" data-en="Evidence library">คลังหลักฐาน</h2>
+        </div>
+        <div id="libraryStats" class="library-stats"></div>
+      </div>
+      <label class="library-search"><svg class="icon"><use href="#i-search"/></svg><span class="visually-hidden" data-en="Search records">ค้นหาหลักฐาน</span>
+        <input id="librarySearch" type="search" placeholder="เช่น Planty Life · 1A 821/43" autocomplete="off"></label>
+      <div id="libraryList" class="library-list"></div>
+      <p class="library-foot" data-en="Product records name one product. The rule covers every food supplement, including ones that have no record here. Each entry links to the official page it came from.">ทะเบียนและประกาศแต่ละรายการระบุผลิตภัณฑ์เฉพาะ ส่วนหลักเกณฑ์สำหรับอาหารเสริมครอบคลุมทุกยี่ห้อ เปิดลิงก์ของแต่ละรายการเพื่ออ่านแหล่งข้อมูลทางการ</p>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-heading">
+      <h2 id="how-heading" data-en="How SureKon checks a claim">ชัวร์ก่อนตรวจอย่างไร</h2>
+      <p data-en="For live streams and uploaded clips, the analyzer transcribes speech and reads the label. Typed claims start at step 4.">สำหรับไลฟ์และคลิปที่อัปโหลด ตัววิเคราะห์จะถอดเสียงและอ่านข้อความบนฉลาก ส่วนการพิมพ์คำโฆษณาเริ่มที่ขั้นตอนที่ 4</p>
+      <ol class="pipeline">
+        <li><span class="step-no">01</span><b data-en="Capture">เก็บเสียงและภาพ</b><span data-en="The Chrome extension records short overlapping windows of the selected tab’s audio and frames. Uploaded clips are cut the same way.">ส่วนขยาย Chrome เก็บเสียงและภาพจากแท็บที่เลือกเป็นช่วงสั้น ๆ ที่เหลื่อมกัน ระบบแบ่งคลิปที่อัปโหลดเป็นช่วงเช่นเดียวกัน</span></li>
+        <li><span class="step-no">02</span><b data-en="Hear Thai speech">ถอดเสียงภาษาไทย</b><span data-en="A Thai-tuned Whisper model transcribes the seller on the viewer’s own computer.">โมเดล Whisper ที่ปรับสำหรับภาษาไทยถอดคำพูดของผู้ขายบนคอมพิวเตอร์ของผู้ชม</span></li>
+        <li><span class="step-no">03</span><b data-en="Read the label">อ่านข้อความบนฉลาก</b><span data-en="OCR reads the product name and registration number at both ends of each window, so a product switch cannot borrow the old label.">ระบบอ่านชื่อผลิตภัณฑ์และเลขทะเบียนจากภาพต้นช่วงและท้ายช่วง เพื่อตรวจว่าผู้ขายเปลี่ยนสินค้าหรือไม่</span></li>
+        <li><span class="step-no">04</span><b data-en="Find the claim">แยกคำกล่าวอ้าง</b><span data-en="Treatment, cure-all, weight-loss, safety and dosage claims are extracted. Negations, questions and reports of a warning stay quiet.">ระบบแยกคำอ้างเรื่องการรักษา การรักษาสารพัดโรค การลดน้ำหนัก ความปลอดภัย และขนาดใช้ พร้อมตรวจแยกคำปฏิเสธ คำถาม และการเล่าคำเตือน</span></li>
+        <li><span class="step-no">05</span><b data-en="Compare with records">เทียบกับหลักฐาน</b><span data-en="Product alerts, registration records and FDA category rules decide the sign. Nothing outside a reviewed source can turn it red or green.">ระบบเทียบประกาศเตือน ทะเบียนผลิตภัณฑ์ และหลักเกณฑ์ของ อย. เพื่อแสดงผลตามหลักฐานที่ตรวจสอบแล้ว</span></li>
+      </ol>
+      <div class="surfaces">
+        <article><h3 data-en="Live in Chrome">ตรวจไลฟ์ใน Chrome</h3><p data-en="Start once on a shopping-stream tab. Signs appear over the video while the seller is still talking.">เริ่มตรวจในแท็บไลฟ์ขายสินค้า ป้ายผลตรวจจะแสดงบนวิดีโอขณะไลฟ์</p><span class="surface-tag" data-en="Desktop · local analyzer">คอมพิวเตอร์ · ใช้ตัววิเคราะห์บนเครื่อง</span></article>
+        <article><h3 data-en="Check a saved clip">ตรวจคลิปที่บันทึกไว้</h3><p data-en="Upload a sales video of any length up to 2 GB. Each check covers one minute from the playhead and links every finding to its passage.">อัปโหลดคลิปขายสินค้าขนาดไม่เกิน 2 GB ระบบตรวจครั้งละหนึ่งนาทีจากตำแหน่งที่เล่น และเชื่อมผลตรวจกับช่วงที่พบ</p><span class="surface-tag" data-en="Local analyzer">ใช้ตัววิเคราะห์บนเครื่อง</span></article>
+        <article><h3 data-en="This page">ตรวจข้อความบนหน้านี้</h3><p data-en="Type or say a claim from any app, including on a phone. The same signs, records and rules.">พิมพ์หรือพูดตามคำโฆษณาที่ได้ยินจากแอปใดก็ได้ รวมถึงบนมือถือ แล้วดูผลจากข้อมูลและหลักเกณฑ์ชุดเดียวกัน</p><span class="surface-tag" data-en="Public · no install">เปิดใช้ได้ทันที · ไม่ต้องติดตั้ง</span></article>
+      </div>
+    </section>
+  </div>
   <section id="upload" class="upload"><h2 data-en="Check your own clip">ตรวจคลิปของคุณเอง</h2><p data-en="Start the analyzer on your computer, then select an MP4 of the ad. The checker will examine the speech and label in your clip.">เปิดตัววิเคราะห์บนคอมพิวเตอร์ของคุณ แล้วเลือกไฟล์ MP4 ที่มีช่วงโฆษณา ระบบจะตรวจเสียงและฉลากในคลิปของคุณ</p><div class="upload-links"><a href="http://127.0.0.1:8765/upload/" class="button primary" target="_blank" rel="noopener" data-en="Open local upload page ↗">เปิดหน้าอัปโหลดบนเครื่อง ↗</a><a href="https://github.com/Realkai1221/ThaiCodexHackathon/blob/main/analyzer/README.md" target="_blank" rel="noopener noreferrer" data-en="Analyzer setup ↗">วิธีเริ่มตัววิเคราะห์ ↗</a></div></section>
 </main>
-<footer class="shell"><b>ชัวร์ก่อน · SureKon</b><div><a href="./check.html" data-en="Check a claim">ตรวจคำกล่าวอ้าง</a><a href="./studio.html" data-en="Staged walkthrough">ชมสถานการณ์จำลอง</a><a href="https://github.com/Realkai1221/ThaiCodexHackathon" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></footer>
+<footer class="shell"><b>ชัวร์ก่อน · SureKon</b><div><a href="http://127.0.0.1:8765/upload/" data-en="Upload MP4">อัปโหลด MP4</a><a href="#checker" data-en="Check a claim">พิมพ์คำกล่าวอ้าง</a><a href="./studio.html" data-en="Staged walkthrough">ชมสถานการณ์จำลอง</a><a href="https://github.com/Realkai1221/ThaiCodexHackathon" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></footer>
 </body></html>
