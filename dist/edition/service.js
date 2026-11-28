@@ -3,6 +3,13 @@
   const container = document.querySelector("[data-service]");
   if (!container) return;
   const kind = container.dataset.service;
+  if (kind === "upload" && location.hostname === "realkai1221.github.io") {
+    const liveUpload = new URL("https://browser-realm-cindy-defines.trycloudflare.com/upload/");
+    const sample = new URLSearchParams(location.search).get("case");
+    if (sample) liveUpload.searchParams.set("case", sample);
+    location.replace(liveUpload.href);
+    return;
+  }
   const message = container.querySelector("[role=status]");
   const retry = container.querySelector("button");
   const text = {
