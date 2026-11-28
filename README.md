@@ -48,6 +48,10 @@ For a Thai-speaking viewer to try the green sign and Listen, run `python tests/c
 
 **Presenting to judges?** The [62-second widescreen pitch video](https://raw.githubusercontent.com/Realkai1221/ThaiCodexHackathon/main/dist/media/presentation.mp4) includes the Thai sales audio, English narration, captions and all three findings. It plays as a standalone MP4. The [portrait sales clip](dist/media/demo.mp4) is the footage used by the interactive player.
 
+## Check a claim on the public site
+
+**[Check a claim](https://realkai1221.github.io/ThaiCodexHackathon/check.html)** works on any phone or laptop with no install. Type or say (Chrome, Edge or Safari) what the seller said and add the name or number on the label. The page returns the same signs as the extension: an official warning, a label match, a rule finding, or *unable to verify*. It shows how each result was decided and links the dated source. Matching runs in the browser against [reviewed records](dist/data/records.js): four product records from Thai FDA notices and one FDA rule that covers every food supplement. Link a case directly with `check.html?case=planty`, `sara`, `ya-phi-bok`, `black-magic`, `any-supplement`, `hidden` or `negated`. Run its checks with `node --test tests/claim-check.test.cjs`.
+
 ## Run the interactive demo
 
 Download the repository, open `dist/index.html` in a browser, and select **Play demo**. Monitoring starts enabled. The clip, evidence records, subtitles and Thai explanations are bundled. The original government source links open online.
