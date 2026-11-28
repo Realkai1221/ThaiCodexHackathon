@@ -32,3 +32,20 @@ A warning requires an unprompted transcription of an affirmative product treatme
 A green sign requires a standalone reading of the SARA ingredient and strength, the name in both images, and a matching ingredient, strength and registration number on the ending label. A second speech pass can clarify an ingredient spelling only after unprompted speech already contains the matching amount and unit. It uses a small list of ingredient names and cannot trigger a warning. A match confirms only those two spoken details. [SARA registration record](https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz)
 
 The analyzer defers clips that end during speech to leave room for a trailing Thai negation. Overlapping captures give it another chance to hear the full sentence. Unclear speech, continuous background sound, obscured labels and product switches can delay or prevent a finding. For example, the tested Thai voice pronounced one joint-disease phrase as `โรคข้อ`, which Whisper transcribed as `รูปข้อ`; that wording produced an unverified result.
+
+## Person 1 integration
+
+Inside the FastAPI clip handler, await the same checker that powers the Chrome extension. Pass independently decodable audio bytes and JPEG bytes from the first and last visible frames of the same interval. Process windows in chronological order and add the interval's timing to each result.
+
+```python
+finding = await request.app.state.checker.check_window(
+    audio=webm_opus_bytes,
+    start_frame=first_jpeg_bytes,
+    end_frame=last_jpeg_bytes,
+)
+timed_finding = {**finding, "startMs": start_ms, "endMs": end_ms}
+```
+
+The [sample JSON](examples/window-warning.json) came from the running analyzer with synthetic Thai speech and a Planty Life label at both ends. Every finding has the same keys. `source` is null for `quiet` and `unknown`. The returned `labelText` comes from the ending frame. The checker uses the starting frame internally to verify identity.
+
+The clip caller waits up to 30 seconds for the shared inference slot. Chrome uses `wait=False` to skip a busy window. Both paths can return HTTP 429 with `Retry-After: 1`. Oversized media returns 413, malformed media returns 422, and a recognition failure returns 503. Mark the report incomplete if a window ultimately fails.
