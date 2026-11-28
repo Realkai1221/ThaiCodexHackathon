@@ -8,7 +8,7 @@ const { File } = require("node:buffer");
 const readScript = filename => fs.readFileSync(path.join(__dirname, "../web/upload", filename), "utf8");
 const script = ["messages.js", "upload.js"].map(readScript).join("\n");
 
-function loadUpload(fetch, search = "") {
+function loadUpload(fetch, search = "", hostname = "localhost") {
   const elements = new Map();
   const node = tag => ({
     tag, children: [], dataset: {}, listeners: {}, hidden: false, duration: 20,
@@ -28,7 +28,7 @@ function loadUpload(fetch, search = "") {
     static createObjectURL(file) { return "blob:" + file.name; }
     static revokeObjectURL(url) { urls.push(url); }
   }
-  element("window").location = { search };
+  element("window").location = { search, hostname };
   const listeners = [];
   let locale = "th";
   element("window").clipLanguage = {
@@ -173,6 +173,26 @@ test("choosing a sample sends its actual MP4 to the upload checker and allows re
   assert.deepEqual(Buffer.from(await checkedFile.arrayBuffer()), bytes);
   assert.equal(app.element("check").disabled, false);
   assert.equal(app.element("results").hidden, false);
+});
+
+test("GitHub Pages shows a saved example and keeps a viewer's own video local", async () => {
+  const calls = [];
+  const app = loadUpload(async (url) => {
+    calls.push(url);
+    if (url === "./media/sara-ad.mp4") return { ok: true, blob: async () => new Blob(["sample"], {type: "video/mp4"}) };
+    assert.equal(url, "../examples/sara-ad-report.json");
+    return { ok: true, json: async () => ({ checkedWindows: 3, totalWindows: 3, findings: [] }) };
+  }, "", "realkai1221.github.io");
+  app.element("window").clipLanguage.set("en");
+  await app.element("sample-sara-ad").fire("click");
+  await app.element("preview").fire("loadedmetadata");
+  assert.equal(app.element("results").hidden, false);
+  assert.match(app.element("status").textContent, /Saved result/);
+  app.select("my-clip.mp4");
+  await app.submit();
+  assert.equal(app.element("results").hidden, true);
+  assert.match(app.element("status").textContent, /ready to preview/);
+  assert.deepEqual(calls, ["./media/sara-ad.mp4", "../examples/sara-ad-report.json"]);
 });
 
 test("replacing a loading sample with a file keeps the user's preview and cancels the sample", async () => {

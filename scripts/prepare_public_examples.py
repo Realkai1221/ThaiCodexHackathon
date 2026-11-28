@@ -22,6 +22,14 @@ def poster(clip, seconds, destination):
 
 if __name__ == "__main__":
     PUBLIC.mkdir(exist_ok=True)
+    # The static upload page shares the local checker's controls and sample clips.
+    source = ROOT / "web/upload"
+    for path in [*source.glob("*.js"), *source.glob("*.css"), *source.glob("media/*.mp4"), *source.glob("media/*.jpg")]:
+        dest = ROOT / "dist/upload" / path.relative_to(source)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        copyfile(path, dest)
+    for name in ("planty-1080p-official-source.png", "planty-1080p-theater.mp4"):
+        copyfile(ROOT / "presentation/rehearsal-evidence" / name, PUBLIC / name)
     for name, seconds in (("planty", 1.55), ("sara", 5.1)):
         clip = ROOT / f"web/upload/media/{name}-ad.mp4"
         copyfile(clip, PUBLIC / clip.name)

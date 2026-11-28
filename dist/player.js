@@ -121,7 +121,38 @@
     const n = Math.max(0, Math.floor(seconds || 0));
     return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
   };
+  const thaiCopy = {
+  "On": "เปิด",
+  "Off": "ปิด",
+  "Awaiting playback": "รอเล่นวิดีโอ",
+  "Ready to check": "พร้อมตรวจ",
+  "Play the Thai sales clip. Findings appear automatically as the presenter speaks.": "เล่นคลิปเพื่อดูผลตามจังหวะคำพูดและภาพที่เตรียมไว้",
+  "Monitoring on": "เปิดการตรวจ",
+  "Checking the stream": "กำลังดูไลฟ์",
+  "The checker waits for an identifiable label and a completed product claim.": "รอฉลากที่ระบุได้และคำกล่าวที่พูดจบแล้ว",
+  "Monitoring off": "ปิดการตรวจ",
+  "Checking is paused": "หยุดตรวจชั่วคราว",
+  "Enable monitoring to see findings during playback.": "เปิดการตรวจเพื่อดูผลระหว่างเล่นคลิป",
+  "Playback complete": "เล่นจบแล้ว",
+  "Stream complete": "จบไลฟ์",
+  "Replay the film or select a chapter to see the checks again.": "เล่นซ้ำหรือเลือกช่วงที่ต้องการดูอีกครั้ง",
+  "Playback unavailable": "เล่นวิดีโอไม่ได้",
+  "Film unavailable": "วิดีโอไม่พร้อม",
+  "Reload the demo to try the video again.": "โหลดหน้าใหม่แล้วลองอีกครั้ง",
+  "FDA warning": "คำเตือนจาก อย.",
+  "Label detail confirmed": "รายละเอียดบนฉลากตรงทะเบียน",
+  "Unable to verify": "ยังยืนยันไม่ได้",
+  "Official warning found": "พบคำเตือนจาก อย.",
+  "The label detail matches": "ข้อมูลที่ระบุตรงทะเบียน",
+  "A clearer label is needed": "ต้องใช้ฉลากที่ชัดขึ้น",
+  "This claim is unverified": "ยังยืนยันคำกล่าวนี้ไม่ได้",
+  "The Thai FDA found that Planty Life was recorded as a skin-care body cream and that the joint-disease treatment claim was misleading. Its cosmetic notification was cancelled on 6 July 2026.": "อย. ระบุว่า Planty Life เป็นครีมบำรุงผิว คำกล่าวว่ารักษาโรคข้อทำให้เข้าใจผิด เลขจดแจ้งเครื่องสำอางถูกยกเลิกเมื่อ 6 กรกฎาคม 2569",
+  "The SARA record for 1A 821/43 lists paracetamol, 500 mg per tablet. The check covers the stated ingredient and strength only.": "ทะเบียนซาร่า 1A 821/43 ระบุพาราเซตามอล 500 มก. ต่อเม็ด ผลนี้ครอบคลุมเฉพาะตัวยาและความแรง",
+  "The claim is audible, but the product name and registration number are hidden. Ask to see the label before deciding.": "ได้ยินคำกล่าว แต่ไม่เห็นชื่อและเลขทะเบียน ควรขอดูฉลากให้ชัดก่อนตัดสินใจ",
+  "The reviewed records do not cover this claim for the identified product.": "หลักฐานที่ตรวจทานยังไม่ครอบคลุมคำกล่าวนี้สำหรับผลิตภัณฑ์ดังกล่าว"
+};
   const setText = (id, value) => {
+    if (document.documentElement.lang === "th" && id !== "alertEnglish") value = thaiCopy[value] || value;
     const el = byId(id);
     if (el.textContent !== value) el.textContent = value;
   };
@@ -235,6 +266,7 @@
     }
   }
 
+  window.clipLanguage?.onChange(() => { displayed = ""; render(); });
   byId("playToggle").addEventListener("click", togglePlay);
   byId("posterPlay").addEventListener("click", togglePlay);
   byId("muteToggle").addEventListener("click", () => { video.muted = !video.muted; render(); });

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src blob:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; base-uri 'none'; form-action 'none'" http-equiv="Content-Security-Policy"/>
+<meta content="#123d35" name="theme-color"/>
+<title data-en="SureKon · Check a sales clip">ชัวร์ก่อน · ตรวจคำโฆษณาในคลิป</title>
+<link href="./clip.css" rel="stylesheet"/>
+<link href="../edition/base.css" rel="stylesheet"/><link href="../edition/tools.css" rel="stylesheet"/><script defer="" src="../edition/service.js"></script></head>
+<body id="top" class="work-page">
+<a class="sk-skip" href="#work">ข้ามไปเนื้อหา / Skip to content</a><header class="sk-mast"><div class="sk-mast-inner"><a class="sk-brand" href="../index.html" aria-label="SureKon"><img src="../edition/media/mark.svg" width="30" height="30" alt="">SureKon</a>
+    <nav class="sk-nav" aria-label="เมนู / Navigation">
+      <a href="../index.html#extension"><span data-en="Chrome demo">เดโม Chrome</span></a>
+      <a href="../index.html#ads"><span data-en="Case archive">แฟ้มหลักฐาน</span></a>
+      <a href="../index.html#tools"><span data-en="Checking tools">เครื่องมือตรวจ</span></a>
+    </nav><div class="language-switch sk-languages" role="group" aria-label="ภาษา / Language"><button type="button" data-locale="th" aria-pressed="true" lang="th">ไทย</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-pressed="false" lang="en">EN</button></div></div></header>
+<main id="work" class="wrap">
+<nav class="work-tabs" aria-label="เครื่องมือตรวจ / Check type"><a href="../upload/" aria-current="page"><span data-en="Video clip">คลิปวิดีโอ</span></a><a href="../index.html#checker"><span data-en="Spoken claim">คำกล่าวอ้าง</span></a><a href="../agent/"><span data-en="Product photo">ภาพสินค้า</span></a></nav>
+<h1 data-en="Check a sales clip">ตรวจคำโฆษณาในคลิป</h1><aside class="service-state" data-service="upload"><p aria-live="polite" role="status">กำลังเชื่อมต่อบริการ…</p><button data-en="Check connection" type="button">ตรวจการเชื่อมต่อ</button><a hidden data-hosted-setup href="https://github.com/Realkai1221/ThaiCodexHackathon#open-the-site-locally" data-en="Local setup instructions">วิธีเปิดใช้งานบนเครื่อง</a></aside>
+<p class="intro" data-en="Check the seller’s words and the visible product label against official Thai health records.">ฟังคำที่ผู้ขายพูด อ่านฉลากที่เห็น แล้วเทียบกับแหล่งข้อมูลทางการของไทย</p>
+<div class="workbench">
+<section aria-labelledby="preview-title" class="player">
+<div class="player-bar">
+<h2 data-en="Clip preview" id="preview-title">คลิปที่ตรวจ</h2>
+<p dir="auto" id="current-clip"></p>
+</div>
+<div class="screen">
+<div class="empty-preview" id="empty-preview">
+<figure>
+<img alt="ภาพจำลองผู้ขายถือครีมในไลฟ์" data-en-alt="Reenactment of a livestream seller holding a cream" height="1280" src="./media/preview.jpg" width="720"/>
+<figcaption data-en="Reenactment">ภาพจำลอง</figcaption>
+</figure>
+<div class="empty-copy">
+<p data-en="Choose a clip to preview the sales pitch.">เลือกคลิปเพื่อดูช่วงที่ต้องการตรวจ</p>
+</div>
+</div>
+<video aria-label="วิดีโอที่เลือก" controls="" data-en-aria-label="Selected clip" hidden="" id="preview" playsinline="" preload="metadata"></video>
+</div>
+<a class="case-source" data-en="Original promotion · KÊNH REVIEW · 0:07–0:17 ↗" hidden="" href="https://www.youtube.com/watch?v=k1E4TUoaJWg&amp;t=7s" id="source-planty-ad" rel="noopener noreferrer" target="_blank">โฆษณาต้นฉบับ · KÊNH REVIEW · 0:07–0:17 ↗</a>
+<a class="case-source" data-en="Original commercial · Pain Relief · 0:05–0:13.5 ↗" hidden="" href="https://www.youtube.com/watch?v=lj_NlmjHyXw&amp;t=5s" id="source-sara-ad" rel="noopener noreferrer" target="_blank">โฆษณาต้นฉบับ · Pain Relief · 0:05–0:13.5 ↗</a>
+<a class="case-source" data-en="See the original ALLERGIN alert and photos ↗" hidden="" href="https://safetyalert.fda.moph.go.th/media.php?id=913260932862451712&amp;name=notice.pdf#page=8" id="source-allergin" rel="noopener noreferrer" target="_blank">ดูประกาศและภาพต้นฉบับของ อย. สำหรับยาแอลเลอร์จิน ↗</a>
+<a class="case-source" data-en="See the original SIDEGRA alert and photos ↗" hidden="" href="https://safetyalert.fda.moph.go.th/media.php?id=913260943562121216&amp;name=notice.pdf#page=4" id="source-sidegra" rel="noopener noreferrer" target="_blank">ดูประกาศและภาพต้นฉบับของ อย. สำหรับยาซิเดกร้า ↗</a>
+</section>
+<section aria-labelledby="upload-heading" class="panel">
+<h2 data-en="Upload a clip" id="upload-heading">เลือกคลิปของคุณ</h2>
+<form id="upload-form">
+<label class="file-picker" for="video-file">
+<span data-en="Choose an MP4 file">เลือกไฟล์ MP4</span>
+<input accept="video/mp4,video/quicktime,.mp4,.m4v,.mov" aria-describedby="upload-limit" id="video-file" name="video" required="" type="file"/>
+</label>
+<p class="muted" data-en="Up to 2 GB. Longer videos are checked one minute at a time from the playhead." id="upload-limit">ไม่เกิน 2 GB วิดีโอที่ยาวกว่า 1 นาทีจะตรวจทีละ 1 นาทีนับจากตำแหน่งที่เล่น</p>
+<button data-en="Check clip" disabled="" id="check" type="submit">ตรวจคลิป</button>
+<div id="progress" class="progress" hidden>
+            <progress id="progress-bar" max="100" aria-labelledby="progress-text"></progress>
+            <p id="progress-text"></p>
+          </div>
+<p aria-atomic="true" id="status" role="status"></p>
+<p hidden="" id="error" role="alert"></p>
+</form>
+<section aria-labelledby="ads-heading" class="samples ad-reviews">
+<h2 data-en="Check a real Thai advertisement" id="ads-heading">ลองตรวจโฆษณาจริงของไทย</h2>
+<article aria-labelledby="planty-ad-name" class="ad-review" id="review-planty-ad">
+<h3 data-en="Planty Life cream" id="planty-ad-name">ครีม Planty Life</h3>
+<p class="ad-description" data-en="A promotional review on the KÊNH REVIEW channel makes a joint-pain treatment claim.">คลิปโปรโมตจากช่อง KÊNH REVIEW กล่าวอ้างว่าครีมบำบัดอาการปวดข้อได้</p>
+<div class="ad-actions">
+<button data-en="Check Planty Life excerpt" id="sample-planty-ad" type="button">ตรวจช่วงโฆษณา Planty Life</button>
+<button aria-controls="planty-original" aria-expanded="false" class="embed-toggle" data-end="17" data-start="7" data-video-id="k1E4TUoaJWg" type="button">
+<span data-en="Play YouTube excerpt here">เล่นคลิป YouTube ในหน้านี้</span>
+<span data-en="Close YouTube player" hidden="">ปิดวิดีโอ YouTube</span>
+</button>
+<a data-en="Open on YouTube at 0:07 ↗" href="https://www.youtube.com/watch?v=k1E4TUoaJWg&amp;t=7s" rel="noopener noreferrer" target="_blank">เปิดบน YouTube ที่ 0:07 ↗</a>
+</div>
+<div class="ad-embed" hidden="" id="planty-original">
+<p data-en="Video from YouTube · 0:07–0:17">วิดีโอจาก YouTube · 0:07–0:17</p>
+<div aria-label="คลิปต้นฉบับ Planty Life บน YouTube" class="embed-screen" data-en-aria-label="Original Planty Life excerpt on YouTube" role="group"></div>
+</div>
+<details class="ad-comparison">
+<summary data-en="Last check and official warning">ผลตรวจครั้งก่อนและประกาศเตือน</summary>
+<p class="ad-run" data-en="Previous local check · 0:07–0:17 of the original, 3 of 3 windows checked. At 0:07–0:13.5, the checker linked the spoken Planty Life treatment claim to an official warning. The product on screen remained unverified.">ผลตรวจในเครื่องครั้งก่อน · 0:07–0:17 ของต้นฉบับ ระบบตรวจครบ 3 ช่วง ที่ 0:07–0:13.5 พบว่าคำกล่าวอ้างสรรพคุณของ Planty Life ขัดกับข้อมูลในประกาศเตือน ส่วนผลิตภัณฑ์ที่เห็นในภาพยังยืนยันไม่ได้</p>
+<p data-en="Thailand’s Anti-Fake News Center published the Thai FDA’s findings on 24 November 2026. The FDA identified Planty Life as a body cream and found that its advertised bone and joint treatment claims were exaggerated.">เมื่อ 24 พฤศจิกายน 2569 ศูนย์ต่อต้านข่าวปลอมเผยผลตรวจของ อย. ว่า Planty Life เป็นครีมบำรุงผิว และคำโฆษณาบำบัดโรคกระดูกและข้อเป็นการกล่าวอ้างเกินจริง</p>
+<a data-en="Read the official fact-check ↗" href="https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/" rel="noopener noreferrer" target="_blank">อ่านผลตรวจจากศูนย์ต่อต้านข่าวปลอม ↗</a>
+</details>
+</article>
+<article aria-labelledby="sara-ad-name" class="ad-review" id="review-sara-ad">
+<h3 data-en="SARA paracetamol" id="sara-ad-name">ซาร่า พาราเซตามอล</h3>
+<p class="ad-description" data-en="At about 0:10, the silver SARA pack in this Thai commercial reads “PARACETAMOL TABLETS 500 mg”.">ประมาณ 0:10 ในโฆษณาภาษาไทย แผงยาสีเงินของซาร่ามีข้อความ “PARACETAMOL TABLETS 500 mg”</p>
+<div class="ad-actions">
+<button data-en="Check SARA excerpt" id="sample-sara-ad" type="button">ตรวจช่วงโฆษณาซาร่า</button>
+<button aria-controls="sara-original" aria-expanded="false" class="embed-toggle" data-end="14" data-start="5" data-video-id="lj_NlmjHyXw" type="button">
+<span data-en="Play YouTube excerpt here">เล่นคลิป YouTube ในหน้านี้</span>
+<span data-en="Close YouTube player" hidden="">ปิดวิดีโอ YouTube</span>
+</button>
+<a data-en="Open on YouTube at 0:05 ↗" href="https://www.youtube.com/watch?v=lj_NlmjHyXw&amp;t=5s" rel="noopener noreferrer" target="_blank">เปิดบน YouTube ที่ 0:05 ↗</a>
+</div>
+<div class="ad-embed" hidden="" id="sara-original">
+<p data-en="Video from YouTube · 0:05–0:14">วิดีโอจาก YouTube · 0:05–0:14</p>
+<div aria-label="คลิปโฆษณาซาร่าต้นฉบับบน YouTube" class="embed-screen" data-en-aria-label="Original SARA commercial on YouTube" role="group"></div>
+</div>
+<details class="ad-comparison">
+<summary data-en="Last check and official registration">ผลตรวจครั้งก่อนและทะเบียนยา</summary>
+<p class="ad-run" data-en="Previous local check · 0:05.0–0:13.5 of the original, 3 of 3 windows checked. At 0:10.0 and 0:10.5, the checker read paracetamol 500 mg per tablet on the SARA pack and matched those printed details to the registry. It found no spoken claim it could verify.">ผลตรวจในเครื่องครั้งก่อน · 0:05.0–0:13.5 ของต้นฉบับ ระบบตรวจครบ 3 ช่วง ที่ 0:10.0 และ 0:10.5 อ่านฉลากซาร่าได้ว่ามีพาราเซตามอล 500 มิลลิกรัมต่อเม็ด ซึ่งตรงกับทะเบียนยา ส่วนคำกล่าวที่ได้ยินยังไม่มีข้อใดยืนยันได้</p>
+<p data-en="Thai FDA registration 1A 821/43 lists paracetamol 500 mg per SARA tablet, as of 30 June 2025. This record can confirm the ingredient and strength.">ข้อมูลทะเบียนยา อย. ณ 30 มิถุนายน 2568 ระบุว่ายาซาร่า เลขทะเบียน 1A 821/43 มีพาราเซตามอล 500 มิลลิกรัมต่อเม็ด ทะเบียนนี้ใช้ยืนยันตัวยาและความแรงได้</p>
+<a data-en="Open the Thai FDA registration ↗" href="https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&amp;rctype=1A&amp;register=MUEgODIxLzQz" rel="noopener noreferrer" target="_blank">เปิดทะเบียนยาของ อย. ↗</a>
+</details>
+</article>
+</section>
+<div aria-labelledby="sample-heading" class="samples">
+<h2 data-en="Check a real Thai FDA alert" id="sample-heading">ลองตรวจจากประกาศเตือนยาปลอมของ อย.</h2>
+<p class="muted" data-en="Choose a case to check the product name and lot on screen against the Thai FDA’s notice. These narrated case clips run through the same checker as your upload." id="sample-note">เลือกกรณีศึกษาเพื่อตรวจชื่อยาและรุ่นการผลิตที่เห็นในคลิปกับประกาศของ อย. คลิปสรุปเหตุการณ์พร้อมเสียงบรรยายใช้ระบบตรวจเดียวกับไฟล์ที่คุณอัปโหลด</p>
+<div aria-describedby="sample-note" class="sample-list">
+<button data-en="ALLERGIN SYRUP · L2511035" id="sample-allergin" type="button">ยาแอลเลอร์จิน ชนิดน้ำเชื่อม · L2511035</button>
+<button data-en="SIDEGRA 100 mg · A665200" id="sample-sidegra" type="button">ยาซิเดกร้า 100 มก. · A665200</button>
+</div>
+<details class="other-samples">
+<summary data-en="More examples · staged sales clips">ตัวอย่างเพิ่มเติม · คลิปจำลองการขาย</summary>
+<div class="sample-list">
+<button data-en="Planty Life cream" id="sample-planty" type="button">ครีม Planty Life</button>
+<button data-en="SARA medicine label" id="sample-sara" type="button">ฉลากยา SARA</button>
+<button data-en="Hidden label" id="sample-covered" type="button">ฉลากถูกบัง</button>
+</div>
+</details>
+</div>
+
+</section>
+</div>
+<section aria-labelledby="results-title" hidden="" id="results">
+<h2 data-en="Findings" id="results-title" tabindex="-1">ผลการตรวจ</h2>
+<p data-en="No checkable claim detected in this clip." hidden="" id="no-findings">ไม่พบคำกล่าวที่ระบบตรวจสอบได้ในคลิปนี้</p>
+<ol id="findings"></ol>
+</section>
+<details class="scope">
+<summary data-en="What can it check?">ระบบตรวจอะไรได้บ้าง</summary>
+<p data-en="The checker compares visible product and lot details with two Thai FDA counterfeit alerts. It also checks the Planty Life advertising warning and SARA’s registered ingredient and strength. An individual package needs separate authentication.">ระบบเปรียบเทียบชื่อยาและรุ่นการผลิตบนฉลากกับประกาศเตือนยาปลอมของ อย. สองรายการ และตรวจคำโฆษณาครีม Planty Life กับข้อมูลตัวยาและความแรงในทะเบียนยาซาร่า การยืนยันว่าผลิตภัณฑ์แต่ละชิ้นเป็นของแท้ต้องตรวจเพิ่มเติม</p>
+</details>
+</main>
+<nav class="work-index" aria-label="ทางลัด / Explore SureKon"><a href="../index.html#ads"><span data-en="Case archive">กรณีศึกษา</span></a><a href="../index.html#extension"><span data-en="Recorded demos">วิดีโอสาธิต</span></a><a href="../index.html#checker"><span data-en="Check a claim">ตรวจคำกล่าว</span></a><a href="../index.html#evidence"><span data-en="Evidence library">คลังหลักฐาน</span></a><a href="../index.html#how"><span data-en="How it works">วิธีตรวจ</span></a></nav><footer class="sk-foot"><div class="sk-foot-inner"><a class="sk-brand" href="../index.html" aria-label="SureKon"><img src="../edition/media/mark.svg" width="30" height="30" alt="">SureKon</a><nav aria-label="ท้ายหน้า / Footer">
+<a href="../index.html#evidence"><span data-en="Evidence library">คลังหลักฐาน</span></a>
+<a href="../studio.html"><span data-en="Demo player">ชมการสาธิต</span></a>
+<a href="#top"><span data-en="Back to top">ขึ้นด้านบน</span> ↑</a></nav></div></footer><script src="./language.js"></script>
+<script src="./ad-reviews.js"></script>
+<script src="./narration.js"></script>
+<script src="./messages.js"></script>
+<script src="./upload.js"></script>
+</body>
+</html>

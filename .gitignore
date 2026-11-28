@@ -1,2 +1,6 @@
 # Local excerpts used for checking publisher-hosted advertisements.
 /web/upload/media/local/
+
+# Local Python environments and caches
+/analyzer/.venv/
+__pycache__/

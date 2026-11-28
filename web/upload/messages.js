@@ -3,6 +3,8 @@ window.uploadMessages = {
   th: {
     loadingPreview: "กำลังเปิดคลิป…",
     loadingSample: "กำลังโหลดคลิปตัวอย่าง…",
+    savedReport: "ผลที่บันทึกไว้สำหรับคลิปตัวอย่างนี้",
+    previewOnly: "ดูตัวอย่างคลิปได้ที่นี่ หากต้องการตรวจคลิปใหม่ ให้เปิดตัววิเคราะห์บนเครื่อง",
     ready: "พร้อมตรวจคลิป",
     checking: "กำลังตรวจคลิป…",
     uploading: ({ size }) => `กำลังส่งวิดีโอ (${size}) ไปยังเครื่องตรวจ…`,
@@ -39,6 +41,8 @@ window.uploadMessages = {
   en: {
     loadingPreview: "Loading preview…",
     loadingSample: "Loading sample…",
+    savedReport: "Saved result for this recorded excerpt.",
+    previewOnly: "Clip ready to preview. Run the local analyzer for a new check.",
     ready: "Ready to check.",
     checking: "Checking clip…",
     uploading: ({ size }) => `Sending the video (${size}) to the checker…`,

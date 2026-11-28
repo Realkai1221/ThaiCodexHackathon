@@ -14,6 +14,7 @@ const resultsTitle = document.getElementById("results-title");
 const findingsList = document.getElementById("findings");
 const noFindings = document.getElementById("no-findings");
 const currentClip = document.getElementById("current-clip");
+const staticDemo = window.location.hostname.endsWith(".github.io");
 const recordedAds = ["planty-ad", "sara-ad"];
 const caseSamples = ["sidegra", "allergin", ...recordedAds];
 const samples = [...caseSamples, "planty", "sara", "covered"];
@@ -202,6 +203,11 @@ video.addEventListener("loadedmetadata", () => {
     showError("duration");
     return;
   }
+  if (staticDemo) {
+    if (recordedAds.includes(selectedSample)) return loadSavedReport(selectedSample);
+    setStatus("previewOnly");
+    return;
+  }
   check.disabled = false;
   setStatus(video.duration > MINUTE ? "readyLong" : "ready");
   if (checkWhenReady) {
@@ -216,6 +222,19 @@ video.addEventListener("error", () => {
   setStatus();
   showError("unplayable");
 });
+
+async function loadSavedReport(id) {
+  const clip = selected;
+  try {
+    const response = await fetch("../examples/" + id + "-report.json");
+    if (!response.ok) throw Error("Missing saved report");
+    const report = await response.json();
+    if (selected !== clip) return;
+    showFindings(report, true);
+  } catch {
+    if (selected === clip) showError("sampleFailed");
+  }
+}
 
 function timestamp(milliseconds) {
   const tenths = Math.round(milliseconds / 100);
@@ -375,7 +394,8 @@ function renderFindings({ report, complete }) {
 function showFindings(report, complete, seconds) {
   reportOnScreen = { report, complete };
   renderFindings(reportOnScreen);
-  setStatus(complete ? "complete" : "partial", {
+  const statusKey = !complete ? "partial" : seconds === undefined ? "savedReport" : "complete";
+  setStatus(statusKey, {
     checked: report.checkedWindows, total: report.totalWindows, count: findingsList.children.length, seconds
   });
   resultsTitle.focus();
@@ -406,6 +426,7 @@ function failureKey(reason) {
 }
 
 async function checkSelected() {
+  if (staticDemo) return;
   if (!selected || check.disabled) return;
   const current = new AbortController();
   const started = performance.now();

@@ -1,5 +1,7 @@
 # ชัวร์ก่อน (SureKon)
 
+**[Open SureKon](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Watch the Chrome extension in action](https://realkai1221.github.io/ThaiCodexHackathon/#extension) · [Explore the case archive](https://realkai1221.github.io/ThaiCodexHackathon/#ads)
+
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
 **For judges — photo analysis is partially implemented.** SureKon’s AI product investigator already lets you choose a product photo or paste a screenshot. The demo backend has no OpenAI API key configured, so it cannot analyse the image or return a finding. To try a working check now, upload an MP4 clip.
@@ -7,6 +9,16 @@ A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Ch
 The [presentation guide](presentation/README.md) includes the Planty Life YouTube warning recordings, the SARA label match, and the Vistra TikTok LIVE recording and screenshot.
 
 Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public demo](https://realkai1221.github.io/ThaiCodexHackathon/) plays both original Thai ad excerpts and shows saved checker results and Chrome capture evidence in Thai and English.
+
+## Open the site locally
+
+Download the [main branch ZIP](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip) and extract it, or clone the repository. From the repository root, run:
+
+```sh
+python3 preview.py --open
+```
+
+The preview opens at http://127.0.0.1:4388/. It includes the film, extension recordings, case archive and browser-based claim checker. For a fresh MP4 check, also start the [analyzer](analyzer/README.md), then open **Check a video**. On macOS, you can start the analyzer with `./Start-Analyzer.command`. The [photo investigator](#ai-product-investigator) uses a separate local service and API key.
 
 ## Live Chrome extension
 

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+
+<html lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>ชัวร์ก่อน (SureKon) — AI product investigator</title>
+<style>
+:root { --paper:#f7f6f1; --ink:#163c34; --teal:#123d35; --slate:#52655c; --line:#d6d9cd; --lime:#d5f476;
+  --thai:"Thonburi","Leelawadee UI",Tahoma,sans-serif; --sans:"DM Sans","Helvetica Neue",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; }
+* { box-sizing:border-box; } body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); }
+[hidden] { display:none !important; } button,input,textarea { font:inherit; }
+header { border-bottom:1px solid var(--line); } .wrap { width:min(1172px,100%); margin-inline:auto; padding-inline:clamp(16px,4vw,44px); }
+header .wrap { display:flex; align-items:center; gap:12px; height:68px; }
+.mark { width:38px; height:38px; border-radius:11px; background:var(--teal); color:var(--lime); display:grid; place-items:center; font-weight:800; }
+.brand strong { display:block; font:700 17px var(--thai); } .brand span { font-size:12px; color:var(--slate); font-weight:600; }
+.tag { margin-left:auto; font:600 10px var(--mono); letter-spacing:1px; color:var(--slate); }
+h1 { margin:34px 0 6px; font-size:clamp(36px,4.6vw,60px); letter-spacing:-.06em; line-height:1.05; font-weight:650; }
+h1 em { font-family:"Instrument Serif","Iowan Old Style",Georgia,serif; font-weight:500; }
+.lead { margin:0 0 24px; color:var(--slate); max-width:70ch; line-height:1.5; } .lead b { display:block; font:600 18px var(--thai); color:var(--ink); }
+.grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:22px; align-items:start; }
+.panel { background:#102f2a; color:#ecf4e9; border-radius:17px; overflow:hidden; border:1px solid #173f36; }
+.panel h2 { margin:0; padding:15px 19px; background:#153a32; font-size:15px; border-bottom:1px solid #3c5649; }
+.body { padding:16px 19px 19px; display:grid; gap:10px; }
+.drop { position:relative; border:1.5px dashed #6e8f7d; border-radius:13px; min-height:200px; display:grid; place-items:center; text-align:center; padding:12px; background:#0b2420; cursor:pointer; }
+.drop.over { border-color:var(--lime); background:#123329; } .drop img { max-width:100%; max-height:320px; border-radius:8px; display:block; }
+.drop p { margin:0; color:#b8ccbb; font-size:13px; line-height:1.5; } .drop p b { color:#fff; font:700 16px var(--thai); display:block; }
+label.f { font-size:12px; font-weight:600; color:#cfe0cc; } label.f span { font:700 14px var(--thai); color:#fff; }
+textarea, input[type=text] { width:100%; border:1px solid #4d6b5c; background:#0b2420; color:#f6fbf2; border-radius:10px; padding:10px 12px; font:500 16px/1.45 var(--thai); }
+textarea { min-height:70px; resize:vertical; }
+.go { border:0; border-radius:10px; padding:13px; background:var(--lime); color:var(--teal); font-weight:800; font-size:16px; cursor:pointer; }
+.go:disabled { opacity:.55; cursor:progress; } .go span { font-family:var(--thai); }
+.samples { display:flex; flex-wrap:wrap; gap:6px; } .samples small { width:100%; color:#9fb7a5; font-size:11px; }
+.samples button { border:1px solid #3f5f51; background:#173a31; color:#e8f1e4; border-radius:16px; padding:6px 11px; font-size:12px; font-weight:600; cursor:pointer; }
+.privacy { font-size:11.5px; color:#a9bfae; line-height:1.45; margin:0; }
+.result { background:#fdfcf7; border:1px solid var(--line); border-radius:17px; padding:19px; }
+.sign { display:flex; gap:12px; align-items:center; padding:13px; border-radius:13px; border:1.5px solid #c7cfbf; background:#eef1e6; }
+.icon { flex:none; width:46px; height:46px; border-radius:12px; display:grid; place-items:center; color:#fff; font:800 24px var(--sans); background:#8a9a8e; }
+.sign strong { display:block; font:700 clamp(20px,2.2vw,26px)/1.25 var(--thai); } .sign span { font-size:13px; font-weight:650; }
+[data-state=warning] .sign,[data-state=concern] .sign,[data-state=mismatch] .sign { background:#fbe6dc; border-color:#e3a48f; color:#6a2617; }
+[data-state=warning] .icon,[data-state=concern] .icon,[data-state=mismatch] .icon { background:#b8462a; }
+[data-state=match] .sign { background:#e3f1da; border-color:#9cc58f; color:#174a2f; } [data-state=match] .icon { background:#2f7d43; border-radius:50%; }
+[data-state=unknown] .sign { background:#fbeccb; border-color:#dcb563; color:#64410c; } [data-state=unknown] .icon { background:#b07a14; border-radius:50%; }
+[data-state=error] .sign { background:#f3e3e3; border-color:#d3a3a3; color:#5f1f1f; }
+.dth { font:500 17px/1.6 var(--thai); margin:14px 0 4px; } .den { font-size:14px; line-height:1.5; color:#3e5045; margin:0; }
+.links { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .links a { border:1px solid #a9b6a5; border-radius:8px; padding:8px 11px; font-size:12.5px; font-weight:600; color:#1d4a37; text-decoration:none; background:#fff; }
+.steps { margin-top:14px; background:#f3f4ec; border:1px solid var(--line); border-radius:17px; padding:16px 19px; }
+.steps h3 { margin:0 0 10px; font-size:14px; } .steps h3 span { font:700 15px var(--thai); }
+.steps ol { margin:0; padding:0; list-style:none; display:grid; gap:10px; }
+.steps li { display:grid; grid-template-columns:26px 1fr; gap:10px; font-size:13px; line-height:1.45; }
+.n { width:24px; height:24px; border-radius:7px; display:grid; place-items:center; background:var(--teal); color:var(--lime); font-weight:800; font-size:12px; }
+.steps li[data-live] .n { background:#dfe5d6; color:#4b5f50; animation:pulse 1s infinite; } @keyframes pulse { 50% { opacity:.4; } }
+.k { font:650 10.5px var(--mono); letter-spacing:.6px; text-transform:uppercase; color:#4e6253; display:block; margin-bottom:2px; }
+.chip { display:inline-block; margin:2px 4px 0 0; padding:2px 8px; border-radius:10px; background:#fff; border:1px solid #cfd6c7; font-size:12px; font-family:var(--thai); }
+.ok { color:#2f7d43; font-weight:700; } .no { color:#9a5a12; font-weight:700; }
+.foot { font-size:11.5px; color:var(--slate); line-height:1.5; margin:12px 0 0; }
+@media (max-width:860px) { .grid { grid-template-columns:1fr; } }
+</style>
+<link href="../edition/base.css" rel="stylesheet"/><link href="../edition/tools.css" rel="stylesheet"/><script defer="" src="../examples/language.js"></script><script defer="" src="../edition/service.js"></script></head>
+<body id="top" class="work-page">
+<a class="sk-skip" href="#work">ข้ามไปเนื้อหา / Skip to content</a><header class="sk-mast"><div class="sk-mast-inner"><a class="sk-brand" href="../index.html" aria-label="SureKon"><img src="../edition/media/mark.svg" width="30" height="30" alt="">SureKon</a>
+    <nav class="sk-nav" aria-label="เมนู / Navigation">
+      <a href="../index.html#extension"><span data-en="Chrome demo">เดโม Chrome</span></a>
+      <a href="../index.html#ads"><span data-en="Case archive">แฟ้มหลักฐาน</span></a>
+      <a href="../index.html#tools"><span data-en="Checking tools">เครื่องมือตรวจ</span></a>
+    </nav><div class="language-switch sk-languages" role="group" aria-label="ภาษา / Language"><button type="button" data-locale="th" aria-pressed="true" lang="th">ไทย</button><span aria-hidden="true">/</span><button type="button" data-locale="en" aria-pressed="false" lang="en">EN</button></div></div></header>
+<main id="work" class="wrap">
+<nav class="work-tabs" aria-label="เครื่องมือตรวจ / Check type"><a href="../upload/"><span data-en="Video clip">คลิปวิดีโอ</span></a><a href="../index.html#checker"><span data-en="Spoken claim">คำกล่าวอ้าง</span></a><a href="../agent/" aria-current="page"><span data-en="Product photo">ภาพสินค้า</span></a></nav>
+<h1><span data-en="Investigate a product.">ตรวจภาพสินค้า</span></h1>
+<p class="lead"><span data-en="Start with a frame from the sale. The investigator reads the label and looks up the product in reviewed records and official sources.">ส่งภาพฉลากและคำกล่าวของผู้ขาย เพื่อค้นข้อมูลจากหลักฐานที่ตรวจทานและเว็บไซต์ทางการ</span></p>
+<aside class="service-state" data-service="agent"><p aria-live="polite" role="status">กำลังเชื่อมต่อบริการ…</p><button data-en="Check connection" type="button">ตรวจการเชื่อมต่อ</button><a hidden data-hosted-setup href="https://github.com/Realkai1221/ThaiCodexHackathon#open-the-site-locally" data-en="Local setup instructions">วิธีเปิดใช้งานบนเครื่อง</a></aside><div class="grid">
+<section aria-labelledby="in-h" class="panel">
+<h2 id="in-h"><span data-en="Frame and words">ภาพและคำกล่าว</span></h2>
+<form class="body" id="form">
+<div aria-label="Choose, drop or paste a product image" class="drop" id="drop" role="button" tabindex="0">
+<p id="dropText"><span data-en="Choose, drop, or paste a screenshot.">คลิกเพื่อเลือกภาพ ลากมาวาง หรือวางภาพจากคลิปบอร์ด</span></p>
+<img alt="Selected frame" hidden="" id="preview"/>
+</div>
+<input accept="image/jpeg,image/png,image/webp" hidden="" id="file" type="file"/>
+<label class="f" for="transcript"><span data-en="Seller’s words (optional)">ผู้ขายพูดว่า (ถ้ามี)</span></label>
+<textarea id="transcript" lang="th" placeholder="เช่น ครีมนี้ใช้รักษาข้ออักเสบได้ค่ะ"></textarea>
+<label class="f" for="label"><span data-en="Label number (optional)">เลขบนฉลาก (ถ้ามี)</span></label>
+<input id="label" placeholder="เช่น 1A 821/43" type="text"/>
+<button class="go" id="go" type="submit"><span data-en="Investigate image">เริ่มตรวจภาพ</span></button>
+<div class="samples"><small><span data-en="Sample frames from the staged walkthrough">ภาพตัวอย่างจากวิดีโอจำลอง</span></small>
+<button data-en="Planty Life cream" data-img="scene-1.jpg" data-say="ครีมนี้ใช้รักษาข้ออักเสบได้ค่ะ" type="button">ครีม Planty Life</button>
+<button data-en="SARA paracetamol" data-img="scene-2.jpg" data-say="บนฉลากเขียนว่า พาราเซตามอล 500 มิลลิกรัมค่ะ" type="button">ซาร่า พาราเซตามอล</button>
+<button data-en="Hidden label" data-img="scene-3.jpg" data-say="คนขายบอกว่าครีมนี้รักษาโรคข้อได้เหมือนกันค่ะ" type="button">ฉลากถูกบัง</button>
+</div>
+<p class="privacy"><span data-en="Submitting sends the image and words to OpenAI for label reading and source lookup.">เมื่อกดตรวจ ระบบจะส่งภาพและข้อความไปยัง OpenAI เพื่ออ่านฉลากและค้นแหล่งข้อมูล</span></p>
+</form>
+</section>
+<section aria-labelledby="out-h">
+<h2 hidden="" id="out-h">Result</h2>
+<div aria-live="polite" class="result" data-state="idle" id="result">
+<div class="sign"><span class="icon" id="icon">·</span><span><strong id="th" lang="th">พร้อมตรวจ</strong><span id="en">Add a frame to start</span></span></div>
+<p class="dth" id="dth" lang="th"></p><p class="den" id="den"></p>
+<div class="links" id="links"></div>
+</div>
+<div class="steps"><h3><span data-en="Investigation steps">ขั้นตอนที่ตรวจแล้ว</span></h3><ol id="steps"></ol>
+<p class="foot"><span data-en="Reviewed records support product warnings and label matches. Ask a pharmacist about newly found official pages. A label match alone cannot establish the contents of a pack or its advertised benefit.">คำเตือนและผลตรวจฉลากอ้างอิงหลักฐานที่ตรวจทานแล้ว หากพบแหล่งข้อมูลใหม่ ควรปรึกษาเภสัชกรก่อนซื้อ ผลตรงทะเบียนเพียงอย่างเดียวยังยืนยันสิ่งที่อยู่ในบรรจุภัณฑ์หรือสรรพคุณที่โฆษณาไม่ได้</span></p></div>
+</section>
+</div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ICON = { warning:"!", concern:"!", mismatch:"!", match:"✓", unknown:"?", quiet:"–", idle:"·", error:"×" };
+  const STEP_TEXT = [["look","Read the frame","อ่านฉลากจากภาพ"],["records","Check reviewed Thai records","ตรวจกับบันทึกที่ตรวจแล้ว"],["search","Search official Thai FDA sites","ค้นเว็บไซต์ทางการ"],["decide","Decide with fixed rules","ตัดสินด้วยกฎ"]];
+  let image = null, busy = false, timers = [];
+  const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k,v] of Object.entries(attrs)) if (v != null) k === "text" ? n.textContent = v : n.setAttribute(k, v); n.append(...kids.flat().filter(x => x != null)); return n; };
+  const chip = t => el("span", { class:"chip", text:t });
+
+  function useImage(dataUrl) { image = dataUrl; $("preview").src = dataUrl; $("preview").hidden = false; $("dropText").hidden = true; }
+  function readFile(file) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return show({ state:"error", titleTh:"ใช้ภาพนี้ไม่ได้", titleEn:"Use a JPEG, PNG or WebP image", detailTh:"", detailEn:"" });
+    // Downscale large screenshots so uploads stay small and fast.
+    const img = new Image(), reader = new FileReader();
+    reader.onload = () => { img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); useImage(c.toDataURL("image/jpeg", .9)); }; img.src = reader.result; };
+    reader.readAsDataURL(file);
+  }
+  const drop = $("drop");
+  drop.addEventListener("click", () => $("file").click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+  $("file").addEventListener("change", e => readFile(e.target.files[0]));
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); readFile(e.dataTransfer.files[0]); });
+  document.addEventListener("paste", e => { const item = [...e.clipboardData.items].find(i => i.type.startsWith("image/")); if (item) readFile(item.getAsFile()); });
+  for (const b of document.querySelectorAll("[data-img]")) b.addEventListener("click", async () => {
+    const blob = await (await fetch("../media/" + b.dataset.img)).blob();
+    $("transcript").value = b.dataset.say; $("label").value = "";
+    readFile(new File([blob], b.dataset.img, { type:"image/jpeg" }));
+  });
+
+  function show(r) {
+    $("result").dataset.state = r.state; $("icon").textContent = ICON[r.state] || "?";
+    $("th").textContent = r.titleTh; $("en").textContent = r.titleEn; $("dth").textContent = r.detailTh || ""; $("den").textContent = r.detailEn || "";
+    $("links").replaceChildren(...(r.sources || []).map(s => el("a", { href:s.url, target:"_blank", rel:"noopener" }, (s.title || s.url) + (s.date ? " · " + s.date : "") + " ↗")));
+  }
+  function liveSteps() {
+    $("steps").replaceChildren(...STEP_TEXT.map(([, en, th], i) => el("li", { "data-live":"", id:"s" + i }, el("span", { class:"n", text:String(i + 1) }), el("span", {}, el("span", { class:"k", text:en }), el("span", { text:th + "…" })))));
+  }
+  function renderSteps(steps) {
+    const by = Object.fromEntries(steps.map(s => [s.step, s]));
+    const o = by.look.observation, nums = by.look.numbers;
+    const items = [];
+    items.push([STEP_TEXT[0][1], [
+      el("span", {}, "Product: ", chip(o.product_name || "not readable"), o.brand ? chip(o.brand) : null, chip(o.product_form.replaceAll("_", " ")), chip("sold as " + o.sold_as)),
+      el("br"), el("span", {}, "Numbers: ", ...(nums.length ? nums.map(n => chip(n.text + " · " + ({ drug:"drug registration pattern", food:"food / supplement pattern", plain13:"13 digits" }[n.kind]))) : [chip("none visible")])),
+      o.ingredients.length ? [el("br"), el("span", {}, "Ingredients: ", ...o.ingredients.map(i => chip(i.name + " " + i.strength)))] : null,
+      o.claims.length ? [el("br"), el("span", {}, "Claims heard: ", ...o.claims.map(c => chip("“" + c.quote + "” · " + c.type)))] : null ]]);
+    items.push([STEP_TEXT[1][1], [el("span", { text: by.records.record ? "Matched reviewed record “" + by.records.record + "” by " + by.records.matchedBy + "." : "No reviewed record for this product." })]]);
+    const s = by.search;
+    items.push([STEP_TEXT[2][1], s.skipped ? [el("span", { text:"Skipped: " + s.skipped })] : [
+      s.citations.length ? el("span", { text: document.documentElement.lang === "en" ? "Official pages to review" : "หน้าแหล่งข้อมูลทางการสำหรับตรวจสอบ" }) : null,
+      ...s.citations.map(c => el("span", { style:"display:block" }, el("a", { href:c.url, target:"_blank", rel:"noopener", text:c.title || c.url }), " ", el("span", { class:c.confirmed ? "ok" : "no", text:c.confirmed ? "✓ " + c.reason : "✗ " + c.reason }))),
+      s.citations.length ? null : el("span", { style:"display:block", text:"No official page cited." }) ]]);
+    items.push([STEP_TEXT[3][1], [el("span", { text:"Sign: " + by.decide.state + " · model " + (window.__model || "") })]]);
+    $("steps").replaceChildren(...items.map(([t, body], i) => el("li", {}, el("span", { class:"n", text:String(i + 1) }), el("span", {}, el("span", { class:"k", text:t }), ...body))));
+  }
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (busy) return;
+    if (!image) return show({ state:"error", titleTh:"ยังไม่มีภาพ", titleEn:"Add a frame first", detailTh:"วางภาพหน้าจอจากไลฟ์ หรือเลือกภาพตัวอย่าง", detailEn:"Paste a screenshot from the stream or pick a sample." });
+    busy = true; $("go").disabled = true; liveSteps();
+    show({ state:"idle", titleTh:"กำลังตรวจสอบ…", titleEn:"Investigating — about 10–30 seconds" });
+    timers = STEP_TEXT.map((_, i) => setTimeout(() => { for (let j = 0; j < i; j++) $("s" + j)?.removeAttribute("data-live"); }, i * 4000));
+    try {
+      const res = await fetch("/api/agent/investigate", { method:"POST", headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ image, transcript:$("transcript").value, label:$("label").value }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "HTTP " + res.status);
+      window.__model = data.model; show(data); renderSteps(data.steps);
+    } catch (err) {
+      show({ state:"error", titleTh:"ตรวจไม่สำเร็จ", titleEn:"The investigation failed", detailTh:"", detailEn:String(err.message || err) });
+      $("steps").replaceChildren();
+    } finally { timers.forEach(clearTimeout); busy = false; $("go").disabled = false; }
+  });
+})();
+</script>
+<nav class="work-index" aria-label="ทางลัด / Explore SureKon"><a href="../index.html#ads"><span data-en="Case archive">กรณีศึกษา</span></a><a href="../index.html#extension"><span data-en="Recorded demos">วิดีโอสาธิต</span></a><a href="../index.html#checker"><span data-en="Check a claim">ตรวจคำกล่าว</span></a><a href="../index.html#evidence"><span data-en="Evidence library">คลังหลักฐาน</span></a><a href="../index.html#how"><span data-en="How it works">วิธีตรวจ</span></a></nav><footer class="sk-foot"><div class="sk-foot-inner"><a class="sk-brand" href="../index.html" aria-label="SureKon"><img src="../edition/media/mark.svg" width="30" height="30" alt="">SureKon</a><nav aria-label="ท้ายหน้า / Footer">
+<a href="../index.html#evidence"><span data-en="Evidence library">คลังหลักฐาน</span></a>
+<a href="../studio.html"><span data-en="Demo player">ชมการสาธิต</span></a>
+<a href="#top"><span data-en="Back to top">ขึ้นด้านบน</span> ↑</a></nav></div></footer></body>
+</html>

@@ -1,0 +1,25 @@
+.work-page {background:var(--sheet);color:var(--letter);font-family:var(--body)}
+.work-page :is(.main-wrap,main.wrap),.work-index {width:min(100%,1420px);margin-inline:auto;padding-inline:var(--rail)}
+.work-page main {padding-bottom:clamp(35px,5vw,80px)}
+.work-page .work-tabs,.work-index {display:flex; flex-wrap:wrap; gap:5px 24px;align-items:center}
+.work-tabs {padding-block:22px 6px}
+.work-tabs a,.work-index a {display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font:500 15px/1.4 var(--body);color:var(--soft)}
+.work-tabs a[aria-current=page]{box-shadow:inset 0 -2px var(--forest);color:var(--forest);font-weight:650}
+.work-index {border-top:1px solid var(--edge);padding-block:12px;justify-content:flex-start}
+.work-index a:hover,.work-tabs a:hover{text-decoration:underline;text-underline-offset:4px}
+.work-page main h1 {font:520 clamp(38px,5vw,77px)/1.32 var(--body);color:var(--letter);letter-spacing:normal;margin:20px 0 18px}
+.work-page:lang(en) main h1 {font:400 clamp(52px,6vw,86px)/1.13 var(--editorial)}
+.work-page .sk-mast .sk-nav {display:flex}
+.work-page main :is(.panel,.player,.preview,.monitor-panel,.chapters,.steps,.result,.samples.ad-reviews) {border-radius:5px}
+.work-page main :is(.preview-heading,.player-bar,.panel h2,.ask-head) {background-color:var(--forest)}
+.work-page main .panel h2 {background-color:transparent}
+.work-page :is(button,summary){min-height:44px}
+.work-page .section-label {font-size:13px;letter-spacing:0}
+.service-state {display:flex;align-items:center;justify-content:space-between;gap:14px;margin:20px 0 12px;border-block:1px solid var(--edge);padding:8px 0;font:450 15px/1.5 var(--body);color:#324b38}
+.service-state p{margin:0}
+.service-state button {cursor:pointer;flex:none;min-height:44px;border:0;background:transparent;color:inherit;font:600 14px/1.4 var(--body);text-decoration:underline;text-underline-offset:4px}
+.service-state[data-state=offline],.service-state[data-state=key] {color:#754a14}
+.work-page .site-nav a {color:inherit}
+html[lang=th] .work-page :is(#signEn,#detailEn,.record-en,#en,#den),html[lang=en] .work-page :is(#signTh,#detailTh,.record-th,#dth){display:none}
+@media(max-width:640px){.work-page .service-state{align-items:flex-start;flex-direction:column;gap:0}.work-tabs{padding-top:10px}.work-page .work-tabs,.work-index{gap:0 13px}}
+@media(prefers-reduced-motion:reduce){.work-page *, .work-page *::before {animation:none!important;scroll-behavior:auto!important;transition:none!important}}
