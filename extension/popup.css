@@ -14,10 +14,10 @@ main { padding: 16px 20px 14px; }
 .status[data-active="true"] { color: #183a2c; background: #e7f8bc; border-color: #a8c67a; }
 .consent { font-size: 14px; margin: 15px 0; }
 .consent span { display: block; margin-top: 5px; color: #4a6056; font-size: 13px; }
-#error { margin: 12px 0; padding: 10px 12px; border-left: 3px solid #b17223; background: #fff1d9; border-radius: 3px; color: #66410c; font-size: 14px; overflow-wrap: anywhere; }
+#error, #textError { margin: 12px 0; padding: 10px 12px; border-left: 3px solid #b17223; background: #fff1d9; border-radius: 3px; color: #66410c; font-size: 14px; overflow-wrap: anywhere; }
 button { width: 100%; border: 1px solid #163c34; border-radius: 10px; background: #163c34; color: white; padding: 9px 14px; cursor: pointer; font: inherit; }
 button:hover { background: #215546; }
-button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #517d51; outline-offset: 3px; }
+button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid #517d51; outline-offset: 3px; }
 button:disabled { cursor: default; opacity: .65; }
 #actionThai { display: block; font-size: 17px; font-weight: 750; }
 #actionEnglish { display: block; font-size: 12px; }
@@ -35,3 +35,15 @@ summary { padding: 4px 0; color: #415a4e; cursor: pointer; font-weight: 650; }
 details p { margin: 8px 0; }
 a { color: inherit; text-underline-offset: 3px; }
 details a { display: block; margin: 7px 0; }
+#textInputs { display: grid; gap: 6px; padding: 0; border: 0; margin: 8px 0 0; min-inline-size: 0; }
+#textInputs textarea, #textInputs input { width: 100%; margin: 0 0 4px; border: 1px solid #aebdb1; border-radius: 6px; padding: 7px; background: #fff; color: inherit; font: inherit; }
+#textInputs textarea { resize: vertical; }
+#textInputs label span, #textPrivacy span { display: block; color: #51665c; font-size: 12px; }
+#textPrivacy { margin: 2px 0 6px; }
+#textResult { padding: 10px; margin-top: 10px; border: 1px solid #aebdb1; border-radius: 8px; overflow-wrap: anywhere; }
+#textResult[data-result="warning"] { border-color: #a35c50; background: #fff1ee; }
+#textResult h2 { margin: 0; font-size: 16px; }
+#textResult ol, #textResult ul { margin: 6px 0; padding-inline-start: 20px; }
+#textResult li + li { margin-top: 10px; }
+#textResult blockquote { margin: 6px 0; padding-inline-start: 8px; border-inline-start: 2px solid #aebdb1; }
+#textResult details { margin-top: 8px; padding-top: 4px; }

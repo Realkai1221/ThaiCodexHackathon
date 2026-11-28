@@ -42,6 +42,28 @@ async function finish(current, error) {
   return publish(cleared, current.tabId);
 }
 
+async function analyzeText(payload) {
+  let response;
+  try {
+    response = await fetch(API + "/analyze/text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20000),
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error"
+    });
+  } catch (error) {
+    return { error: error.name === "TimeoutError" ? "timeout" : "unavailable" };
+  }
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { error: response.status, detail: typeof result?.detail === "string" ? result.detail : "" };
+  }
+  return { finding: result };
+}
+
 async function start(tabId) {
   const previous = await state();
   if (previous.active) {
@@ -96,6 +118,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     });
   } else if (message.type === "START" && popup) {
     result = serialize(() => start(message.tabId));
+  } else if (message.type === "ANALYZE_TEXT" && popup) {
+    result = analyzeText(message.payload);
   } else if (message.type === "STOP" && (popup || Number.isInteger(tabId))) {
     result = serialize(async () => {
       const current = await state();

@@ -31,6 +31,26 @@
       <p id="findingDetail"></p>
       <a id="source" target="_blank" rel="noopener noreferrer" hidden></a>
     </section>
+    <details>
+      <summary>ตรวจข้อความ <span lang="en">Check text</span></summary>
+      <form id="textForm" aria-describedby="textPrivacy">
+        <fieldset id="textInputs">
+          <label for="transcript">คำถอดเสียง <span lang="en">Transcript</span></label>
+          <textarea id="transcript" name="transcript" rows="2"></textarea>
+          <label for="claimText">ข้อความโฆษณา <span lang="en">Promotional text</span></label>
+          <textarea id="claimText" name="text" rows="2"></textarea>
+          <label for="labelText">ชื่อผลิตภัณฑ์ (ถ้ามี) <span lang="en">Product name (optional)</span></label>
+          <input id="labelText" name="label_text" type="text">
+          <p id="textPrivacy">ระบบอาจส่งข้อความที่คุณกดตรวจไปยัง OpenAI
+            <span lang="en">Submitted text may be sent to OpenAI.</span>
+          </p>
+          <button type="submit">ตรวจข้อความ <span lang="en">Check text</span></button>
+        </fieldset>
+      </form>
+      <p id="textStatus" role="status" hidden></p>
+      <p id="textError" role="alert" hidden></p>
+      <section id="textResult" aria-labelledby="textResultHeading" hidden></section>
+    </details>
     <details id="setup">
       <summary><span lang="en">Local analyzer setup</span></summary>
       <p lang="en">Start the local analyzer before checking a stream.</p>

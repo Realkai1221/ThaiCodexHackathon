@@ -17,6 +17,12 @@ Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab ca
 
 Teammates on macOS can check their analyzer installation with `python tests/check-live-analyzer.py` in the activated environment. The [six-case check](tests/check-live-analyzer.py) generates Thai speech locally and sends it with product-card images through the same endpoint Chrome uses.
 
+### Check a transcript or written ad
+
+Open **ตรวจข้อความ · Check text** in the toolbar popup. Paste a transcript, promotional text, or both. If you can identify the product, enter its name. Select **Check text** to see Thai and English explanations, any matching official alert, and applicable regulatory guidance. You can use this while stream monitoring is off.
+
+The popup sends the form to `/analyze/text` on the main analyzer at port `8765`. Text checks use GPT‑4.1 mini by default, so set `OPENAI_API_KEY` in the analyzer environment before starting the service. To rehearse with local rules, start it with `TEXT_ANALYSIS_MODE=local_rules python -m analyzer.server`. Try `ครีมตัวนี้รักษาโรคข้อได้` with `Planty Life` as the product name. [Text API setup](analyzer/TEXT_API.md)
+
 ## Prerecorded player
 
 **[Play on GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Download the offline demo](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip)
