@@ -49,3 +49,11 @@ timed_finding = {**finding, "startMs": start_ms, "endMs": end_ms}
 The [sample JSON](examples/window-warning.json) came from the running analyzer with synthetic Thai speech and a Planty Life label at both ends. Every finding has the same keys. `source` is null for `quiet` and `unknown`. The returned `labelText` comes from the ending frame. The checker uses the starting frame internally to verify identity.
 
 The clip caller waits up to 30 seconds for the shared inference slot. Chrome uses `wait=False` to skip a busy window. Both paths can return HTTP 429 with `Retry-After: 1`. Oversized media returns 413, malformed media returns 422, and a recognition failure returns 503. Mark the report incomplete if a window ultimately fails.
+
+### Connect the upload page and router
+
+1. Put the upload page at `web/upload/index.html` with relative asset URLs, such as `./upload.js`. Submit to the absolute path `/api/clips/analyze` on the same origin.
+2. Export a FastAPI `APIRouter` named `router` from `analyzer/clips.py`. Register `@router.post("/api/clips/analyze")` with a multipart `video: UploadFile` parameter. Within the route, count the actual video bytes against `MAX_CLIP_BYTES` from `analyzer.upload_integration` (50 MiB), validate duration and tracks, and call the checker above.
+3. Restart `python -m analyzer.server` after adding these components. The service discovers the router and serves the page and assets at [the local upload page](http://127.0.0.1:8765/upload/). A component that has not been delivered returns HTTP 503 with an installation message. The Chrome extension can run independently.
+
+Browser clip requests must originate from the page on that same local service. The server admits up to 50 MiB plus 64 KiB for the multipart envelope on the clip route. The smaller per-segment limits and extension-origin policy still apply on `/analyze`. Run the analyzer test suite to exercise the wiring, including a test router and a temporary HTML page for the integration check.

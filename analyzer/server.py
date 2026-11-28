@@ -12,6 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .checker import MAX_AUDIO, MAX_FRAME, WindowChecker
 from .recognition import LocalRecognizer
+from .upload_integration import CLIP_PATH, MAX_CLIP_BYTES, UPLOAD_DIR, mount_upload
 
 
 @asynccontextmanager
@@ -24,33 +25,32 @@ async def lifespan(app):
         await app.state.checker.close()
 
 
-app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 EXTENSION_ORIGIN = r"chrome-extension://[a-p]{32}"
-app.add_middleware(CORSMiddleware, allow_origin_regex=EXTENSION_ORIGIN, allow_methods=["GET", "POST"])
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
 
-@app.middleware("http")
 async def validate_upload(request: Request, call_next):
     origin = request.headers.get("origin")
-    if origin is not None and not re.fullmatch(EXTENSION_ORIGIN, origin):
-        return JSONResponse({"detail": "This service accepts local extension requests only."}, status_code=403)
+    clip = request.url.path == CLIP_PATH
+    if origin is not None:
+        same_origin = origin == f"{request.url.scheme}://{request.url.netloc}"
+        allowed = same_origin if clip else re.fullmatch(EXTENSION_ORIGIN, origin)
+        if not allowed:
+            return JSONResponse({"detail": "This origin cannot use this analyzer route."}, status_code=403)
     if request.method == "POST":
         length = request.headers.get("content-length", "")
         if not length.isdecimal():
-            return JSONResponse({"detail": "Send a fixed-length captured segment."}, status_code=411)
-        if int(length) > MAX_AUDIO + 2 * MAX_FRAME + 64 * 1024:
-            return JSONResponse({"detail": "Captured segment is too large."}, status_code=413)
+            return JSONResponse({"detail": "Send a fixed-length upload."}, status_code=411)
+        media_limit = MAX_CLIP_BYTES if clip else MAX_AUDIO + 2 * MAX_FRAME
+        if int(length) > media_limit + 64 * 1024:  # Allow the multipart envelope.
+            return JSONResponse({"detail": "Upload exceeds this route's size limit."}, status_code=413)
     return await call_next(request)
 
 
-@app.get("/health")
 def health(request: Request):
     recognizer = request.app.state.checker.recognizer
     return {"status": "ready", "model": recognizer.model_name, "ocr": recognizer.ocr_name}
 
 
-@app.post("/analyze")
 async def analyze(request: Request, audio: UploadFile, frame: UploadFile, startFrame: UploadFile):
     return await request.app.state.checker.check_window(
         audio=await audio.read(MAX_AUDIO + 1),
@@ -58,6 +58,20 @@ async def analyze(request: Request, audio: UploadFile, frame: UploadFile, startF
         end_frame=await frame.read(MAX_FRAME + 1),
         wait=False,
     )
+
+
+def create_app(upload_directory=UPLOAD_DIR):
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(CORSMiddleware, allow_origin_regex=EXTENSION_ORIGIN, allow_methods=["GET", "POST"])
+    app.middleware("http")(validate_upload)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.get("/health")(health)
+    app.post("/analyze")(analyze)
+    mount_upload(app, upload_directory)
+    return app
+
+
+app = create_app()
 
 
 if __name__ == "__main__":
