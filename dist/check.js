@@ -49,7 +49,7 @@
 
   // The FDA detail pages could not be reached from Thailand during verification.
   // Use the official registration search without sending anything the user typed.
-  const drugSearchUrl = "https://pertento.fda.moph.go.th/FDA_SEARCH_DRUG/SEARCH_DRUG/frm_search_drug.aspx";
+  const drugSearchUrl = "https://oryor.com/check-product-serial";
   const drugLink = el("a", { id: "drugLookupLink", target: "_blank", rel: "noopener noreferrer", "aria-describedby": "drugLookupNote" });
   const copyLabel = el("span");
   const copyNumber = el("bdi", { dir: "ltr" });
@@ -67,7 +67,7 @@
     drugLink.textContent = t("ตรวจเลขทะเบียนนี้ที่เว็บไซต์ อย. ↗", "Check this number on the Thai FDA site ↗");
     drugLink.setAttribute("aria-label", drugLink.textContent + t(" (เปิดในแท็บใหม่)", " (opens in a new tab)"));
     copyLabel.textContent = t("คัดลอก", "Copy");
-    drugNote.textContent = t("คัดลอกเลขแล้ววางในช่องเลขทะเบียนตำรับยาบนเว็บไซต์ อย. เพื่อเทียบชื่อ ตัวยา และสถานะทะเบียน",
+    drugNote.textContent = t("คัดลอกเลขแล้ววางในช่องค้นหาบนเว็บไซต์ อย. เพื่อเทียบชื่อ ตัวยา และสถานะทะเบียน",
       "Paste the number into the Thai FDA registration search. Compare the name, ingredient and registration status yourself.");
   }
 
