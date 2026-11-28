@@ -1,0 +1,121 @@
+import io
+import json
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import numpy as np
+from fastapi import HTTPException
+from PIL import Image
+from starlette.datastructures import UploadFile
+
+from analyzer.clips import SAMPLE_RATE, analyze_upload, decode_audio, decode_clip, decode_labels, windows
+from analyzer.recognition import InvalidCapture
+from analyzer.upload_integration import MAX_CLIP_BYTES
+
+
+def color(data):
+    with Image.open(io.BytesIO(data)) as image:
+        return image.getpixel((0, 0))
+
+
+class VideoFrame:
+    width = height = 32
+
+    def __init__(self, timestamp, shade):
+        self.time = timestamp
+        self.shade = shade
+
+    def reformat(self, **kwargs):
+        return self
+
+    def to_image(self):
+        return Image.new("RGB", (self.width, self.height), self.shade)
+
+
+class ClipTests(unittest.TestCase):
+    def test_audio_keeps_the_offset_from_the_video_start(self):
+        frame = SimpleNamespace(time=2.5, to_ndarray=lambda: np.full((1, 1600), 16384, dtype=np.int16))
+        container = SimpleNamespace(decode=lambda stream: iter([frame]))
+        with patch("analyzer.clips.av.AudioResampler", create=True) as resampler:
+            resampler.return_value.resample.side_effect = lambda value: [value] if value is not None else []
+            audio = decode_audio(container, object(), origin=2, duration=1)
+        start = SAMPLE_RATE // 2
+        self.assertTrue(np.all(audio[:start] == 0))
+        self.assertTrue(np.all(audio[start:start + 1600] == 16384))
+        self.assertTrue(np.all(audio[start + 1600:] == 0))
+
+    def test_frame_sampling_follows_presentation_time(self):
+        container = SimpleNamespace(decode=lambda stream: iter([VideoFrame(2, "white"), VideoFrame(3, "red")]))
+        stream = SimpleNamespace(duration=2, time_base=1, start_time=2)
+        frames = decode_labels(container, stream, [0, 0.5, 1, 2, 2.5], origin=2)
+        self.assertEqual(color(frames[0]), (255, 255, 255))
+        self.assertEqual(color(frames[0.5]), (255, 255, 255))
+        self.assertGreater(color(frames[1])[0], 250)
+        self.assertLess(color(frames[1])[1], 5)
+        self.assertEqual(color(frames[2]), color(frames[1]))
+        self.assertEqual(color(frames[2.5]), (0, 0, 0))
+
+    def test_decoding_exposes_each_window_including_the_last_partial_one(self):
+        stream = SimpleNamespace(codec_context=SimpleNamespace(width=32, height=32))
+        container = SimpleNamespace(
+            streams=SimpleNamespace(audio=[object()], video=[stream]), metadata={},
+            duration=10_000_000, start_time=0,
+        )
+        with patch("analyzer.clips.av.open", create=True) as opened, \
+                patch("analyzer.clips.decode_audio", return_value=np.zeros(10 * SAMPLE_RATE)), \
+                patch("analyzer.clips.decode_labels") as video:
+            opened.return_value.__enter__.return_value = container
+            duration, segments, _, _ = decode_clip(io.BytesIO(b"\x00\x00\x00\x0cftypisom"))
+        self.assertEqual(duration, 10_000)
+        self.assertEqual(segments, [(0, 6500), (4000, 10_000), (8000, 10_000)])
+        self.assertEqual(video.call_args.args[2], [0, 4, 6.5, 8, 10])
+
+    def test_corrupt_media_and_missing_audio_are_actionable(self):
+        with self.assertRaisesRegex(InvalidCapture, "valid MP4"):
+            decode_clip(io.BytesIO(b"not an mp4"))
+        with patch("analyzer.clips.av.open", create=True) as opened:
+            opened.return_value.__enter__.return_value.streams = SimpleNamespace(video=[object()], audio=[])
+            with self.assertRaisesRegex(InvalidCapture, "no audio track"):
+                decode_clip(io.BytesIO(b"\x00\x00\x00\x0cftypisom"))
+
+
+class ClipUploadTests(unittest.IsolatedAsyncioTestCase):
+    async def report(self, replies):
+        checker = SimpleNamespace(check_window=AsyncMock(side_effect=replies))
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(checker=checker)))
+        segments = windows(10_000)
+        labels = {time / 1000: str(time).encode() for segment in segments for time in segment}
+        decoded = (10_000, segments, np.zeros(10 * SAMPLE_RATE), labels)
+        with io.BytesIO(b"mp4") as data, patch("analyzer.clips.decode_clip", return_value=decoded), \
+                patch("analyzer.clips.encode_window", return_value=b"opus") as encode:
+            response = await analyze_upload(request, UploadFile(data, filename="clip.mp4", size=3))
+        self.assertEqual(len(encode.call_args_list[0].args[0]), 6_500 * SAMPLE_RATE // 1000)
+        checker.check_window.assert_any_await(audio=b"opus", start_frame=b"0", end_frame=b"6500", wait=True)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        return response, json.loads(response.body)
+
+    async def test_shared_findings_merge_only_the_same_overlapping_claim(self):
+        warning = {"state": "warning", "transcript": "treats joint disease", "labelText": "Planty Life",
+                   "source": {"url": "https://www.antifakenewscenter.com/"}}
+        unknown = {"state": "unknown", "transcript": "treats joint disease", "labelText": "Other cream"}
+        _, report = await self.report([warning, warning, unknown])
+        self.assertEqual((report["durationMs"], report["checkedWindows"], report["totalWindows"]), (10_000, 3, 3))
+        self.assertEqual([(item["state"], item["startMs"], item["endMs"]) for item in report["findings"]],
+                         [("warning", 0, 10_000), ("unknown", 8000, 10_000)])
+
+    async def test_quiet_clip_and_partial_failure_have_distinct_reports(self):
+        quiet = {"state": "quiet"}
+        _, complete = await self.report([quiet, quiet, quiet])
+        self.assertEqual((complete["checkedWindows"], complete["findings"]), (3, []))
+        response, incomplete = await self.report([quiet, HTTPException(429, "Busy", headers={"Retry-After": "1"})])
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.headers["retry-after"], "1")
+        self.assertEqual(incomplete["checkedWindows"], 1)
+        self.assertEqual(incomplete["error"], {"startMs": 4000, "endMs": 10_000, "detail": "Busy"})
+
+    async def test_empty_and_oversized_files_are_rejected_before_decoding(self):
+        for size, expected in [(0, 422), (MAX_CLIP_BYTES + 1, 413)]:
+            with self.subTest(size=size), self.assertRaises(HTTPException) as caught:
+                await analyze_upload(None, UploadFile(io.BytesIO(), size=size))
+            self.assertEqual(caught.exception.status_code, expected)
