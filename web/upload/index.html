@@ -1,89 +1,85 @@
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Check a clip · เช็กก่อนซื้อ</title>
-  <style>
-    :root { color-scheme: light; font: 1rem/1.55 system-ui, "Thonburi", sans-serif; color: #17362e; background: #edf2ee; }
-    * { box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    body { margin: 0; }
-    header { border-bottom: 1px solid #d1ddd4; background: #f9fcf9; }
-    .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-    .brand { display: flex; align-items: baseline; gap: .75rem; padding-block: .9rem; font-weight: 750; }
-    .brand span + span { color: #466257; font-size: .875rem; font-weight: 550; }
-    main { padding-block: clamp(1.7rem, 5vw, 3.5rem); }
-    h1, h2, h3, p { margin: 0; }
-    h1 { font-size: clamp(2.1rem, 5.5vw, 3.65rem); line-height: 1.04; letter-spacing: -.047em; }
-    h2 { font-size: 1.2rem; }
-    h3 { font-size: 1.05rem; }
-    .intro { margin-block: .75rem 1.5rem; color: #425c50; }
-    .workbench { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
-    .player, .panel, .finding { border-radius: 1rem; border: 1px solid #cbd9d0; overflow: hidden; }
-    .player { background: #122820; color: #e2ece6; }
-    .player h2 { padding: .85rem 1rem; border-bottom: 1px solid #385547; }
-    .screen { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #101b19; }
-    .screen p { padding: 1rem; color: #c0d5c9; text-align: center; }
-    video { display: block; width: 100%; height: 100%; max-height: 34rem; min-height: 0; object-fit: contain; }
-    .panel { background: #fbfdfb; padding: 1rem; }
-    form { display: grid; gap: .65rem; }
-    label { font-weight: 700; }
-    input, button { font: inherit; }
-    input[type="file"] { width: 100%; padding: .55rem; border: 1px solid #8aa497; border-radius: .55rem; color: #254236; }
-    input::file-selector-button { margin-inline-end: .55rem; padding: .35rem .55rem; border: 0; border-radius: .28rem; background: #dbe9dd; color: #193e2f; font: inherit; cursor: pointer; }
-    button { border: 1px solid #265944; border-radius: .55rem; background: #1e513d; color: #fff; padding: .65rem .95rem; font-weight: 700; cursor: pointer; }
-    button:hover { background: #2b664f; }
-    button:disabled { border-color: #adc2b5; background: #d5e1d9; color: #465d50; cursor: default; }
-    :focus-visible { outline: 3px solid #6a893a; outline-offset: 3px; }
-    .muted, #status { color: #425c50; font-size: .875rem; }
-    #status { margin-top: .7rem; min-height: 1.4em; }
-    #error { margin-top: .65rem; border-left: 3px solid #a24635; padding-left: .65rem; color: #8b291b; }
-    #results { margin-top: 1.75rem; }
-    #findings { display: grid; gap: .75rem; list-style: none; padding: 0; margin: .75rem 0 0; }
-    .finding { border-left: 4px solid #8d660e; background: #fffdf4; padding: .9rem 1rem; overflow-wrap: anywhere; }
-    .finding[data-state="warning"] { border-left-color: #a13e33; background: #fff8f5; }
-    .finding[data-state="match"] { border-left-color: #287352; background: #f7fdf8; }
-    .finding header { display: flex; flex-wrap: wrap; gap: .45rem 1rem; align-items: center; border: 0; background: transparent; margin-bottom: .45rem; }
-    .timestamp { padding: .2rem .55rem; border-color: #547568; background: #fff; color: #1e513d; font-size: .875rem; font-variant-numeric: tabular-nums; }
-    .timestamp:hover { background: #e6f1e7; }
-    .finding p + p { margin-top: .35rem; }
-    blockquote { border-left: 2px solid #8da197; margin: .65rem 0; padding-inline-start: .7rem; }
-    a { color: #1d5c45; text-underline-offset: .18em; }
-    @media (max-width: 48rem) { .workbench { grid-template-columns: 1fr; } .panel { grid-row: 1; } }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#123d35">
+  <title>เช็กก่อนซื้อ · Check a sales clip</title>
+  <link rel="stylesheet" href="./clip.css">
 </head>
 <body>
-  <header><div class="wrap brand"><span lang="th">เช็กก่อนซื้อ</span><span>Check before buying</span></div></header>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✓</span>
+        <span class="brand-name">เช็กก่อนซื้อ <small lang="en">Check before buying</small></span>
+      </div>
+      <p class="privacy">ประมวลผลในเครื่อง <span lang="en">On-device</span></p>
+    </div>
+  </header>
   <main class="wrap">
-    <h1>Check a clip</h1>
-    <p class="intro">Check what the seller said and what the product label showed.</p>
+    <h1>ตรวจคำโฆษณาในคลิป</h1>
+    <p class="intro">ฟังคำที่ผู้ขายพูด อ่านฉลากที่เห็น แล้วเทียบกับแหล่งข้อมูลทางการของไทย
+      <span lang="en">Check the seller’s words and product label against Thai health records.</span></p>
+
     <div class="workbench">
       <section class="player" aria-labelledby="preview-title">
-        <h2 id="preview-title">Preview</h2>
+        <div class="player-bar">
+          <h2 id="preview-title">คลิปที่ตรวจ <span lang="en">Clip preview</span></h2>
+          <p id="current-clip" dir="auto"></p>
+        </div>
         <div class="screen">
-          <p id="empty-preview">Your clip will appear here.</p>
-          <video id="preview" controls playsinline preload="metadata" hidden></video>
+          <div id="empty-preview" class="empty-preview">
+            <figure>
+              <img src="./media/preview.jpg" alt="ภาพจำลองผู้ขายถือครีมในไลฟ์" width="720" height="1280">
+              <figcaption>ภาพจำลอง <span lang="en">· Reenactment</span></figcaption>
+            </figure>
+            <div class="empty-copy">
+              <p>เลือกคลิปเพื่อดู<br>ช่วงที่ต้องการตรวจ</p>
+              <span lang="en">Choose a clip to preview the sales pitch.</span>
+            </div>
+          </div>
+          <video id="preview" controls playsinline preload="metadata" hidden aria-label="วิดีโอที่เลือก · Selected clip"></video>
         </div>
       </section>
-      <section class="panel" aria-label="Upload a clip">
+
+      <section class="panel" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">เลือกคลิปของคุณ <span lang="en">Upload a clip</span></h2>
         <form id="upload-form">
-          <label for="video-file">Choose an MP4</label>
+          <label for="video-file">ไฟล์วิดีโอ MP4</label>
           <input id="video-file" name="video" type="file" accept="video/mp4,.mp4" aria-describedby="upload-limit" required>
-          <p class="muted" id="upload-limit">Up to 60 seconds and 50 MiB. Clip analysis runs on this computer.</p>
-          <button id="check" type="submit" disabled><span lang="th">ตรวจคลิป</span> · Check clip</button>
+          <p class="muted" id="upload-limit">ไม่เกิน 60 วินาที และ 50 MiB <span lang="en">· Up to 60s / 50 MiB</span></p>
+          <button id="check" type="submit" disabled>ตรวจคลิป <span lang="en">· Check clip</span></button>
         </form>
-        <p id="status" role="status"></p>
+        <div class="samples" aria-labelledby="sample-heading">
+          <h2 id="sample-heading">หรือลองคลิปตัวอย่าง <span lang="en">Try a sample</span></h2>
+          <p class="muted" id="sample-note">คลิปจำลองเสียงผู้ขาย ระบบจะตรวจให้ทันทีด้วยวิธีเดียวกับไฟล์ของคุณ
+            <span lang="en">Staged Thai speech. Each sample runs through the same checker.</span></p>
+          <div class="sample-list" aria-describedby="sample-note">
+            <button id="sample-planty" type="button">ครีม Planty Life</button>
+            <button id="sample-sara" type="button">ฉลากยา SARA</button>
+            <button id="sample-covered" type="button">ฉลากถูกบัง <span lang="en">· Hidden label</span></button>
+          </div>
+        </div>
+        <p id="status" role="status" aria-atomic="true"></p>
         <p id="error" role="alert" hidden></p>
       </section>
     </div>
+
     <section id="results" aria-labelledby="results-title" hidden>
-      <h2 id="results-title" tabindex="-1">Findings</h2>
-      <p id="no-findings" hidden>No checkable claim detected.</p>
+      <h2 id="results-title" tabindex="-1">ผลการตรวจ · Findings</h2>
+      <p id="no-findings" hidden>ไม่พบคำกล่าวที่ระบบตรวจสอบได้ในคลิปนี้ <span lang="en">· No checkable claim detected.</span></p>
       <ol id="findings"></ol>
     </section>
+    <details class="scope">
+      <summary>ระบบตรวจอะไรได้บ้าง <span lang="en">· What can it check?</span></summary>
+      <p>รุ่นนี้ใช้หลักฐานสองรายการ ได้แก่ ประกาศเตือนคำโฆษณาครีม Planty Life และทะเบียนยา SARA
+        ผลเทียบฉลากยาครอบคลุมตัวยาและความแรงที่ผู้ขายพูด การยืนยันยาของแท้ต้องตรวจตัวผลิตภัณฑ์เพิ่มเติม</p>
+      <p lang="en">This version covers the Planty Life advertising warning and SARA’s registered ingredient and strength. A matching label detail applies only to the words checked. Authentication requires inspecting the product itself.</p>
+    </details>
   </main>
+  <script src="./narration.js"></script>
   <script>
     "use strict";
     const form = document.getElementById("upload-form");
@@ -97,9 +93,17 @@
     const resultsTitle = document.getElementById("results-title");
     const findingsList = document.getElementById("findings");
     const noFindings = document.getElementById("no-findings");
+    const currentClip = document.getElementById("current-clip");
+    const samples = [
+      ["planty", "Planty Life"],
+      ["sara", "SARA"],
+      ["covered", "ฉลากถูกบัง · Hidden label"]
+    ];
     let selected;
     let previewUrl;
     let request;
+    let sampleLoad;
+    let checkWhenReady = false;
     let playUntil;
 
     function showError(message) {
@@ -108,14 +112,23 @@
     }
 
     function clearFindings() {
+      window.clipNarration?.stop();
       results.hidden = true;
       findingsList.replaceChildren();
     }
 
-    input.addEventListener("change", () => {
+    function resetSelection() {
+      sampleLoad?.abort();
+      sampleLoad = undefined;
       request?.abort();
       request = undefined;
       selected = undefined;
+      checkWhenReady = false;
+      input.required = true;
+      currentClip.textContent = "";
+      for (const [id] of samples) {
+        document.getElementById("sample-" + id).setAttribute("aria-pressed", "false");
+      }
       playUntil = undefined;
       check.disabled = true;
       video.pause();
@@ -128,41 +141,80 @@
       status.textContent = "";
       clearFindings();
       showError("");
+    }
 
-      const file = input.files[0];
+    function previewFile(file, sampleName) {
       if (!file) return;
       if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) {
-        showError("Choose an MP4 video.");
+        showError("กรุณาเลือกไฟล์ MP4 · Choose an MP4 video.");
         return;
       }
       if (!file.size || file.size > 50 * 1024 * 1024) {
-        showError("Choose a non-empty MP4 of up to 50 MiB.");
+        showError("กรุณาเลือกไฟล์ MP4 ที่มีข้อมูล ขนาดไม่เกิน 50 MiB · Choose a non-empty MP4 up to 50 MiB.");
         return;
       }
       selected = file;
+      checkWhenReady = Boolean(sampleName);
+      input.required = !sampleName;
+      currentClip.textContent = sampleName || file.name;
       previewUrl = URL.createObjectURL(file);
       video.src = previewUrl;
       video.hidden = false;
       emptyPreview.hidden = true;
-      status.textContent = "Loading preview…";
+      status.textContent = "กำลังเปิดคลิป · Loading preview…";
+    }
+
+    input.addEventListener("change", () => {
+      resetSelection();
+      previewFile(input.files[0]);
     });
 
+    for (const [id, name] of samples) {
+      const button = document.getElementById("sample-" + id);
+      button.addEventListener("click", async () => {
+        resetSelection();
+        input.value = "";
+        button.setAttribute("aria-pressed", "true");
+        const load = new AbortController();
+        sampleLoad = load;
+        status.textContent = "กำลังโหลดคลิปตัวอย่าง · Loading sample…";
+        try {
+          const response = await fetch("./media/" + id + ".mp4", { signal: load.signal });
+          if (!response.ok) throw new Error("Sample unavailable");
+          const blob = await response.blob();
+          if (sampleLoad !== load) return;
+          previewFile(new File([blob], id + ".mp4", { type: "video/mp4" }), name);
+        } catch {
+          if (sampleLoad !== load) return;
+          resetSelection();
+          showError("โหลดคลิปตัวอย่างไม่ได้ กรุณาลองอีกครั้งหรือเลือกไฟล์ของคุณ · Retry the sample or choose your own MP4.");
+        } finally {
+          if (sampleLoad === load) sampleLoad = undefined;
+        }
+      });
+    }
+
     video.addEventListener("loadedmetadata", () => {
-      if (!selected) return;
+      if (!selected || request || (video.currentSrc && video.currentSrc !== previewUrl)) return;
       if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > 60) {
+        checkWhenReady = false;
         status.textContent = "";
-        showError("Choose an MP4 with a duration of up to 60 seconds.");
+        showError("เลือกคลิปที่ยาวไม่เกิน 60 วินาที · Choose an MP4 up to 60 seconds.");
         return;
       }
       check.disabled = false;
-      status.textContent = "Ready to check.";
+      status.textContent = "พร้อมตรวจคลิป · Ready to check.";
+      if (checkWhenReady) {
+        checkWhenReady = false;
+        return checkSelected();
+      }
     });
 
     video.addEventListener("error", () => {
       if (!selected || !video.error) return;
       check.disabled = true;
       status.textContent = "";
-      showError("This browser couldn't preview the clip. Try an MP4 with H.264 video and AAC audio.");
+      showError("เปิดคลิปไม่ได้ ลองใช้ไฟล์ MP4 แบบ H.264/AAC · This browser couldn't preview the clip.");
     });
 
     function timestamp(milliseconds) {
@@ -173,12 +225,14 @@
     }
 
     function replay(start, end) {
+      window.clipNarration?.stop();
       playUntil = Math.min(video.duration, end);
       video.currentTime = start;
       video.scrollIntoView({ block: "nearest" });
-      video.play().catch(() => { status.textContent = "Press Play in the preview to replay the selected passage."; });
+      video.play().catch(() => { status.textContent = "กดเล่นที่วิดีโอเพื่อดูช่วงที่เลือก · Press Play to replay this passage."; });
     }
 
+    video.addEventListener("play", () => window.clipNarration?.stop());
     video.addEventListener("timeupdate", () => {
       if (playUntil === undefined || video.currentTime < playUntil) return;
       video.pause();
@@ -192,12 +246,21 @@
       return element;
     }
 
-    function sourceLink(source) {
+    const thaiDate = new Intl.DateTimeFormat("th-TH", {
+      calendar: "buddhist", day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+    });
+
+    function sourceLink(source, state) {
       if (!source?.url) return null;
       let url;
       try { url = new URL(source.url); } catch { return null; }
       if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
-      const link = node("a", [source.title || "Official source", source.date].filter(Boolean).join(" · "));
+      const title = source.titleTh || source.title || "แหล่งข้อมูลทางการ";
+      const date = new Date(source.date + "T00:00:00Z");
+      const dateLabel = state === "match" ? "ข้อมูลทะเบียน ณ" : "ประกาศวันที่";
+      const parts = [title];
+      if (Number.isFinite(date.getTime())) parts.push(dateLabel + " " + thaiDate.format(date));
+      const link = node("a", parts.join(" · ") + " ↗");
       link.href = url.href;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -214,39 +277,69 @@
         card.dataset.state = state;
         const header = node("header", "");
         const range = `${timestamp(startMs)}–${timestamp(endMs)}`;
-        const time = node("button", range);
+        const time = node("button", "▶ ดูช่วงนี้ · " + range);
         time.type = "button";
         time.className = "timestamp";
-        time.setAttribute("aria-label", `Replay ${range}`);
+        time.setAttribute("aria-label", `เล่นช่วงที่ตรวจ ${range} · Replay passage`);
         time.addEventListener("click", () => replay(startMs / 1000, endMs / 1000));
         const icon = node("span", icons[state]);
+        icon.className = "finding-symbol";
         icon.setAttribute("aria-hidden", "true");
-        const title = finding.titleTh ? node("h3", finding.titleTh, "th") : node("h3", finding.titleEn || "Finding");
+        const title = finding.titleTh ? node("h3", finding.titleTh, "th") : node("h3", finding.titleEn || "Finding", "en");
         header.append(time, icon, title);
-        card.append(header, node("p", finding.detailTh || "", "th"), node("p", finding.detailEn || ""));
-        if (finding.transcript) {
-          const quote = node("blockquote", finding.transcript);
-          quote.dir = "auto";
-          card.append(quote);
+        card.append(header);
+        if (finding.detailTh) card.append(node("p", finding.detailTh, "th"));
+        if (finding.detailEn) {
+          const translation = node("p", finding.detailEn, "en");
+          translation.className = "translation";
+          card.append(translation);
         }
-        const link = sourceLink(finding.source);
+        if (finding.detailTh) window.clipNarration?.addTo(card, finding.detailTh, range, video);
+        const observations = node("dl", "");
+        observations.className = "observations";
+        const speech = node("div", "");
+        const quote = node("blockquote", finding.transcript?.trim() || "ถอดเสียงช่วงนี้ไม่ได้ · No transcript available.");
+        quote.dir = "auto";
+        const words = node("dd", "");
+        words.append(quote);
+        speech.append(node("dt", "คำที่ระบบได้ยิน · Heard"), words);
+        const label = node("div", "");
+        const labelText = node("dd", finding.labelText?.trim() || "อ่านฉลากไม่ได้ · No legible label text.");
+        labelText.dir = "auto";
+        label.append(node("dt", "ข้อความที่อ่านได้จากภาพท้ายช่วง · End-frame text"), labelText);
+        observations.append(speech, label);
+        card.append(observations);
+        const link = state !== "unknown" && sourceLink(finding.source, state);
         if (link) card.append(link);
         findingsList.append(card);
       }
       const count = findingsList.children.length;
       status.textContent = complete
-        ? `Checked ${report.checkedWindows} windows. ${count} ${count === 1 ? "finding" : "findings"}.`
-        : `Checked ${report.checkedWindows} of ${report.totalWindows} windows.`;
-      resultsTitle.textContent = complete ? "Findings" : "Partial findings";
+        ? `ตรวจครบ ${report.checkedWindows} ช่วง พบ ${count} รายการ · Checked ${report.checkedWindows} windows. ${count} ${count === 1 ? "finding" : "findings"}.`
+        : `ตรวจแล้ว ${report.checkedWindows} จาก ${report.totalWindows} ช่วง · Checked ${report.checkedWindows} of ${report.totalWindows} windows.`;
+      resultsTitle.textContent = complete ? "ผลการตรวจ · Findings" : "ผลที่ตรวจได้บางส่วน · Partial findings";
       noFindings.hidden = !complete || count > 0;
       results.hidden = false;
       resultsTitle.focus();
     }
 
-    form.addEventListener("submit", async event => {
+    form.addEventListener("submit", event => {
       event.preventDefault();
+      return checkSelected();
+    });
+
+    function explainFailure(reason) {
+      if (/incomplete|ends early/i.test(reason)) return "คลิปหรือผลตรวจไม่ครบ ลองใช้ไฟล์ต้นฉบับแล้วตรวจอีกครั้ง";
+      if (/no (decodable )?audio|no audio track/i.test(reason)) return "ไม่พบเสียงในคลิป กรุณาเลือกวิดีโอที่มีเสียง";
+      if (/duration|60 seconds/i.test(reason)) return "ตัดคลิปให้ยาวไม่เกิน 60 วินาทีแล้วลองอีกครั้ง";
+      if (/busy|still being checked/i.test(reason)) return "เครื่องตรวจกำลังทำงาน กรุณารอสักครู่แล้วลองอีกครั้ง";
+      return "ตรวจไม่สำเร็จ กรุณาลองอีกครั้งหรือเลือกไฟล์ใหม่";
+    }
+
+    async function checkSelected() {
       if (!selected || check.disabled) return;
       const current = new AbortController();
+      const started = performance.now();
       request = current;
       check.disabled = true;
       status.textContent = "กำลังตรวจคลิป · Checking clip…";
@@ -270,20 +363,26 @@
         }
         if (!hasReport || payload.checkedWindows !== payload.totalWindows) throw new Error("The analyzer returned an incomplete result. Try again.");
         showFindings(payload, true);
+        const seconds = ((performance.now() - started) / 1000).toFixed(1);
+        status.textContent += ` · ใช้เวลา ${seconds} วินาที (${seconds} s)`;
       } catch (failure) {
         if (request !== current) return;
         if (results.hidden) status.textContent = "";
-        showError(failure instanceof TypeError ? "Could not reach the local analyzer. Try again." : failure.message);
+        showError(failure instanceof TypeError
+          ? "ติดต่อเครื่องตรวจไม่ได้ กรุณาลองอีกครั้ง · Could not reach the local analyzer. Try again."
+          : explainFailure(failure.message) + " · " + failure.message);
       } finally {
         if (request === current) {
           request = undefined;
           check.disabled = Boolean(video.error);
         }
       }
-    });
+    }
 
     window.addEventListener("pagehide", event => {
+      window.clipNarration?.stop();
       if (event.persisted) return;
+      sampleLoad?.abort();
       request?.abort();
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     });

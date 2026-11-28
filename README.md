@@ -2,6 +2,8 @@
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
+**Presenting today?** Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/) plays a prepared scenario.
+
 ## Live Chrome extension
 
 Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip), or use a local clone. Open its root folder in a terminal.
@@ -24,6 +26,8 @@ Teammates on macOS can check their analyzer installation with `python tests/chec
 ## Check an uploaded clip
 
 Start the analyzer from this checkout and open the [local upload page](http://127.0.0.1:8765/upload/). Choose an MP4 with video and audio, up to 60 seconds and 50 MiB, and press **ตรวจคลิป · Check clip**. Select a finding’s timestamp to replay the passage, or open its source to inspect the record. The page works with the Chrome extension switched off.
+
+For a quick rehearsal, click **ครีม Planty Life**, **ฉลากยา SARA**, or **ฉลากถูกบัง**. Each seven-second reenactment submits its MP4 to the same endpoint as a file upload. The report shows the words the checker heard, the text it read on the final frame, and the dated source when one applies. **ฟังคำอธิบาย** reads the explanation on devices with a local Thai voice.
 
 ### Use the same MP4 for Chrome and clip uploads
 
