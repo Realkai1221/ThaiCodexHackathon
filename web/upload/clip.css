@@ -30,6 +30,14 @@ button { cursor: pointer; }
 .language-switch button[aria-pressed="true"] { color: var(--pine); background: #e3f1d8; }
 .language-switch button:hover:not([aria-pressed="true"]) { background: #27584b; }
 .language-switch button:focus-visible { outline-color: #f3bf55; outline-offset: 1px; position: relative; }
+.site-nav {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem;
+  border-top: 1px solid #537569; padding-top: .15rem;
+}
+.site-nav a { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding-block: .55rem; color: white; font-weight: 650; text-decoration: none; }
+.site-nav a:first-child { color: #d6efbc; }
+.site-nav a:hover, .site-nav a:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
+.site-nav a:focus-visible { outline-color: #f3bf55; }
 main { padding-block: clamp(1.9rem, 4.2vw, 3.7rem) 4rem; }
 h1 { font-size: clamp(2rem, 5vw, 3.65rem); line-height: 1.22; letter-spacing: -.035em; }
 h2 { font-size: 1.3rem; line-height: 1.4; }
