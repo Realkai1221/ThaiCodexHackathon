@@ -15,6 +15,58 @@ function loadRecorder(document, runtime, fetch) {
   return context;
 }
 
+test("capture passes the tab audio to the output and releases both tracks when it ends", async () => {
+  const stopped = [];
+  const ended = new Map();
+  const track = kind => ({
+    addEventListener: (event, listener) => ended.set(kind, listener),
+    stop: () => stopped.push(kind)
+  });
+  const audio = track("audio");
+  const video = track("video");
+  const capture = {
+    getTracks: () => [audio, video],
+    getAudioTracks: () => [audio],
+    getVideoTracks: () => [video]
+  };
+  const preview = { play: async () => {} };
+  const messages = [];
+  const context = loadRecorder({
+    getElementById: () => preview,
+    createElement: () => ({ getContext: () => ({}) })
+  }, { sendMessage: async message => messages.push(message) });
+  const destination = {};
+  let resumed = false;
+  let closed = false;
+  context.AudioContext = class {
+    destination = destination;
+    createMediaStreamSource(stream) {
+      assert.deepEqual(stream.tracks, [audio]);
+      return { connect: output => assert.equal(output, destination) };
+    }
+    async resume() { resumed = true; }
+    async close() { closed = true; }
+  };
+  context.MediaStream = class {
+    constructor(tracks) { this.tracks = tracks; }
+  };
+  context.navigator = { mediaDevices: { getUserMedia: async constraints => {
+    assert.equal(constraints.audio.mandatory.chromeMediaSourceId, "selected-tab");
+    assert.equal(constraints.video.mandatory.chromeMediaSource, "tab");
+    return capture;
+  } } };
+
+  const result = await context.begin({ id: "session", streamId: "selected-tab" });
+  assert.equal(result.ok, true);
+  assert.equal(resumed, true);
+  assert.deepEqual(preview.srcObject.tracks, [video]);
+  ended.get("audio")();
+  assert.deepEqual(stopped, ["audio", "video"]);
+  assert.equal(closed, true);
+  assert.equal(preview.srcObject, null);
+  assert.equal(messages.at(-1).type, "CAPTURE_ERROR");
+});
+
 test("each recording uploads the label snapshots from its own start and end", async () => {
   let label = "first label", sent;
   const pixels = { drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(64 * 36 * 4) }) };
@@ -40,6 +92,19 @@ test("each recording uploads the label snapshots from its own start and end", as
   assert.equal(await sent.get("startFrame").text(), "first label");
   assert.equal(await sent.get("frame").text(), "second label");
   assert.equal(sent.get("startFrame").type, "image/jpeg");
+});
+
+test("a frame awaiting layout is discarded after the viewer seeks", async () => {
+  let sendLayout;
+  const context = loadRecorder({
+    getElementById: () => ({ videoWidth: 320, videoHeight: 180, readyState: 4 }),
+    createElement: () => ({ getContext: () => ({ drawImage: () => assert.fail("Stale frame") }) })
+  }, { sendMessage: () => new Promise(resolve => { sendLayout = resolve; }) });
+  const session = { id: "test", generation: 0, recorders: new Set() };
+  const frame = context.drawFrame(session);
+  context.reset(session);
+  sendLayout({ viewport: { width: 320, height: 180 } });
+  assert.equal(await frame, false);
 });
 
 test("a localized label change clears a static product card without treating continuous motion as a cut", () => {

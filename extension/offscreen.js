@@ -65,8 +65,9 @@ function viewportInFrame(viewport, w, h) {
 
 async function drawFrame(s) {
   if (!video.videoWidth || video.readyState < 2) return false;
+  const generation = s.generation;
   const layout = await chrome.runtime.sendMessage({ type: "GET_LAYOUT", id: s.id });
-  if (!layout || s.stopped) return false;
+  if (!layout || s.stopped || s.generation !== generation) return false;
   const w = video.videoWidth;
   const h = video.videoHeight;
   const viewport = viewportInFrame(layout.viewport, w, h);
