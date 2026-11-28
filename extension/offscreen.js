@@ -5,6 +5,7 @@ const WINDOW_MS = 6500;
 const STRIDE_MS = 4000;
 const SAMPLE_MS = 650;
 const MAX_RESULT_AGE_MS = 20000;
+const READ_ALOUD_GRACE_MS = 8000;
 const video = document.getElementById("preview");
 const canvas = document.createElement("canvas");
 const context = canvas.getContext("2d", { alpha: false });
@@ -18,13 +19,17 @@ function notify(s, type, extra = {}) {
   return chrome.runtime.sendMessage({ type, id: s.id, generation: s.generation, ...extra }).catch(() => {});
 }
 
+function expireFinding(s, now = performance.now()) {
+  if (s.speaking || !s.findingExpires || now < s.findingExpires) return false;
+  s.finding = null;
+  s.findingExpires = 0;
+  return true;
+}
+
 // The recorder owns the evidence deadline. Every update, including a reply to
 // the read-aloud controls, describes the same current finding.
 function nextFindingState(s) {
-  if (s.findingExpires && performance.now() >= s.findingExpires) {
-    s.finding = null;
-    s.findingExpires = 0;
-  }
+  expireFinding(s);
   s.revision = (s.revision || 0) + 1;
   return { generation: s.generation, revision: s.revision, finding: s.finding || null,
     waiting: Boolean(s.busy && !s.finding) };
@@ -257,7 +262,7 @@ function recordWindow(s) {
 async function tick(s) {
   if (s.stopped) return;
   try {
-    if (s.findingExpires && performance.now() >= s.findingExpires) {
+    if (expireFinding(s)) {
       await notify(s, "CLEAR", nextFindingState(s));
     }
     // A product can switch while the assistant reads a finding aloud.
@@ -305,6 +310,13 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     reply(nextFindingState(current));
   }
   if (message.type === "SPEAKING" && current && message.id === current.id) {
+    const now = performance.now();
+    if (message.active) {
+      // A late Listen click cannot revive a sign that was already due to clear.
+      expireFinding(current, now);
+    } else if (current.speaking && current.findingExpires && now >= current.findingExpires) {
+      current.findingExpires = now + READ_ALOUD_GRACE_MS;
+    }
     current.speaking = message.active;
     reset(current, true);
     reply(nextFindingState(current));

@@ -200,7 +200,7 @@ test("an old sign expires while a newer analysis is outstanding", async () => {
   assert.equal(session.findingExpires, 0);
 });
 
-test("a single spoken claim stays in the worker through quiet windows and listening, up to its original deadline", async () => {
+function createLiveCapture() {
   const base = "chrome-extension://test/";
   const session = { id: "test", generation: 0, recorders: new Set(), nextWindow: Infinity };
   let capture = { id: session.id, active: true, tabId: 1, documentId: "doc", finding: null };
@@ -247,45 +247,112 @@ test("a single spoken claim stays in the worker through quiet windows and listen
     clearTimeout(session.tick);
   }
   const speak = active => send({ type: "READ_ALOUD", active }, viewer);
+  return {
+    session,
+    observe,
+    tick,
+    speak,
+    setTime(value) { time = value; },
+    get capture() { return capture; },
+    fromRecorder: message => send(message, recorderSender),
+    seek: () => send({ type: "RESET_SEGMENT" }, viewer)
+  };
+}
 
+test("a single spoken claim stays in the worker through quiet windows and listening, up to its original deadline", async () => {
+  const live = createLiveCapture();
+  const { session, observe, tick, speak, setTime } = live;
   await observe("warning");
   const deadline = session.findingExpires;
   assert.equal(deadline, 21000);
-  time = 5000;
+  setTime(5000);
   await observe("quiet");
-  assert.equal(capture.finding.state, "warning");
-  time = 9000;
+  assert.equal(live.capture.finding.state, "warning");
+  setTime(9000);
   await observe("busy");
-  assert.equal(capture.finding.state, "warning");
-  assert.equal(capture.waiting, false);
+  assert.equal(live.capture.finding.state, "warning");
+  assert.equal(live.capture.waiting, false);
   await speak(true);
-  time = 14000;
+  setTime(14000);
   await speak(false);
-  assert.equal(capture.finding.state, "warning");
+  assert.equal(live.capture.finding.state, "warning");
   await observe("quiet");
-  time = deadline - 1;
+  setTime(deadline - 1);
   await tick();
-  assert.equal(capture.finding.state, "warning");
+  assert.equal(live.capture.finding.state, "warning");
   assert.equal(session.findingExpires, deadline);
-  time = deadline;
+  setTime(deadline);
   await tick();
-  assert.equal(capture.finding, null);
-  const oldExpiry = { type: "CLEAR", id: session.id, generation: capture.generation,
-    revision: capture.revision, finding: null, waiting: false };
+  assert.equal(live.capture.finding, null);
+  const oldExpiry = { type: "CLEAR", id: session.id, generation: live.capture.generation,
+    revision: live.capture.revision, finding: null, waiting: false };
 
   // A previous expiry or delayed old verdict cannot erase or revive a finding.
-  time = 30000;
+  setTime(30000);
   await observe("match");
-  await send(oldExpiry, recorderSender);
-  assert.equal(capture.finding.state, "match");
+  await live.fromRecorder(oldExpiry);
+  assert.equal(live.capture.finding.state, "match");
   await observe("warning", 1000);
-  assert.equal(capture.finding.state, "match");
+  assert.equal(live.capture.finding.state, "match");
   await speak(true);
-  time = 51000;
+  setTime(51000);
   await tick();
+  assert.equal(live.capture.finding.state, "match");
+  await live.seek();
+  assert.equal(live.capture.finding, null);
   await speak(false);
-  assert.equal(capture.finding, null);
+  assert.equal(live.capture.finding, null);
+  assert.equal(session.findingExpires, 0);
+});
+
+test("a warning survives its deadline during read-aloud and expires eight seconds after speech ends", async () => {
+  const live = createLiveCapture();
+  const { session, observe, tick, speak, setTime } = live;
   await observe("warning");
-  await send({ type: "RESET_SEGMENT" }, viewer);
-  assert.equal(capture.finding, null);
+  const deadline = session.findingExpires;
+  setTime(deadline - 1000);
+  await speak(true);
+  const revision = live.capture.revision;
+  setTime(deadline);
+  await tick();
+  assert.equal(live.capture.finding?.state, "warning");
+  assert.equal(live.capture.revision, revision);
+
+  const finished = deadline + 6000;
+  setTime(finished);
+  await speak(true); // The recorder's reply must also retain the overdue warning.
+  assert.equal(live.capture.finding?.state, "warning");
+  await speak(false);
+  assert.equal(session.findingExpires, finished + 8000);
+  assert.equal(live.capture.finding?.state, "warning");
+  setTime(finished + 7999);
+  await speak(false);
+  assert.equal(session.findingExpires, finished + 8000);
+  await tick();
+  assert.equal(live.capture.finding?.state, "warning");
+  setTime(finished + 8000);
+  await tick();
+  assert.equal(live.capture.finding, null);
+  assert.equal(session.findingExpires, 0);
+});
+
+test("read-aloud messages between ticks cannot revive an expired warning or renew an expired grace period", async () => {
+  const live = createLiveCapture();
+  const { session, observe, speak, setTime } = live;
+  await observe("warning");
+  setTime(session.findingExpires);
+  await speak(true);
+  assert.equal(live.capture.finding, null);
+  await speak(false);
+  assert.equal(session.findingExpires, 0);
+
+  await observe("warning");
+  await speak(true);
+  setTime(session.findingExpires);
+  await speak(false);
+  assert.equal(live.capture.finding?.state, "warning");
+  setTime(session.findingExpires);
+  await speak(false);
+  assert.equal(live.capture.finding, null);
+  assert.equal(session.findingExpires, 0);
 });
