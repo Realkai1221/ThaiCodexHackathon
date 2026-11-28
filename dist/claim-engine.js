@@ -72,6 +72,27 @@
   const aliasCache = new Map();
   const aliasRe = a => aliasCache.get(a) || aliasCache.set(a, new RegExp(a, "i")).get(a);
 
+  function drugRegistration(parts) {
+    const [, prefix, letter, serial, year] = parts;
+    return prefix + letter.toUpperCase() + " " + Number(serial) + "/" + year;
+  }
+
+  function fdaDrugLink(number) {
+    const value = typeof number === "string" ? number : number?.kind === "drug" && number.key;
+    if (typeof value !== "string") return null;
+    const token = normalise(value).trim();
+    const parts = token.match(DRUG_NUMBER);
+    if (!parts || parts[0] !== token) return null;
+
+    const [, prefix, letter, serial, year] = parts;
+    const register = drugRegistration(parts);
+    const base64 = typeof module !== "undefined" && module.exports
+      ? Buffer.from(register, "ascii").toString("base64")
+      : btoa(register);
+    return "https://ndi.fda.moph.go.th/drug_detail/index/?rcno=" + encodeURIComponent(year + serial.padStart(5, "0")) +
+      "&rctype=" + encodeURIComponent(prefix + letter.toUpperCase()) + "&register=" + encodeURIComponent(base64);
+  }
+
   function detectClaims(text) {
     const spaced = normalise(text);
     const compact = compactOf(spaced);
@@ -115,8 +136,10 @@
     const food = digitsText.match(FOOD_NUMBER);
     const drug = digitsText.match(DRUG_NUMBER);
     const plain = digitsText.match(PLAIN_13);
-    if (drug) number = { kind: "drug", text: drug[0].trim(), key: (drug[1] + drug[2] + drug[3] + "/" + drug[4]).toUpperCase() };
-    else if (food) number = { kind: "food", text: food[0].trim(), key: food.slice(1, 6).join("") };
+    if (drug) {
+      const key = (drug[1] + drug[2] + drug[3] + "/" + drug[4]).toUpperCase();
+      number = { kind: "drug", text: drug[0].trim(), key, canonical: drugRegistration(drug) };
+    } else if (food) number = { kind: "food", text: food[0].trim(), key: food.slice(1, 6).join("") };
     else if (plain) number = { kind: "plain13", text: plain[0], key: plain[0] };
 
     let record = null, by = null;
@@ -231,7 +254,7 @@
     return out;
   }
 
-  const api = { check, detectClaims, identify, normalise, CATEGORY, CLAIMS };
+  const api = { check, detectClaims, identify, normalise, fdaDrugLink, CATEGORY, CLAIMS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CBB_ENGINE = api;
 })(typeof window !== "undefined" ? window : globalThis);
