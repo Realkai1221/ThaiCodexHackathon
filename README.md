@@ -8,9 +8,9 @@ Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/
 
 ## Live Chrome extension
 
-For the Planty Life presentation, download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/youtube-presentation.zip), or check out `codex/youtube-presentation` in your clone. Open its root folder in a terminal.
+Download and extract the [current build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip), or update your local `main` branch. Use the analyzer and extension from the same checkout. When upgrading, restart the analyzer and click **Reload** on SureKon in `chrome://extensions`.
 
-1. **Start the local analyzer.** Follow the [setup commands](analyzer/README.md) from the repository root and leave its terminal running. The first start downloads the speech model. Check that [analyzer health](http://127.0.0.1:8765/health) reports `ready`.
+1. **Start the local analyzer.** Follow the [setup commands](analyzer/README.md) from the repository root and leave its terminal running. The first start downloads the speech model. Check that [analyzer health](http://127.0.0.1:8765/health) reports `ready` and `"liveSources":true`.
 2. **Load the extension in desktop Chrome 116 or newer.** Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder containing `manifest.json`.
 3. **Enable it on a stream.** Play a Thai-language stream in a regular website tab. Open **ชัวร์ก่อน (SureKon)** from the Chrome toolbar and select **Start checking this tab**. You can close the popup. The stream stays audible and a finding appears over the video when evidence is available.
 4. **Inspect or stop.** Open a sign for the explanation, the original source when available, and Thai read-aloud on systems with a locally installed Thai voice. Choose **Stop checking** to end capture. Navigating away or closing the selected tab also ends the session.
@@ -23,7 +23,9 @@ To demonstrate the narrator's claim, pause the ad at 0:05 before starting the ex
 
 The sign stays available through quiet audio and the end of Thai read-aloud, until a new finding replaces it, the product changes, the viewer seeks or stops, or 20 seconds elapse from the end of the last matching capture window. When the panel closes with focus on one of its controls, focus returns to the sign. The SARA check names the matched detail on the collapsed sign: **พาราเซตามอล 500 มก. ตรงทะเบียน**.
 
-The browser captures short overlapping audio windows and visible frames. Speech recognition, OCR and matching run on your computer. The evidence collection covers two Thai FDA counterfeit lot alerts, the Planty Life joint-treatment warning and SARA’s registered ingredient and strength. A confirmation applies only to those fields. Unclear audio, unreadable labels, fast cuts and claims outside this collection can lead to a missed or inconclusive check.
+**Checking a new health product.** When a label or health-product claim is detected, SureKon can show **ยังยืนยันไม่ได้ · Unable to verify** automatically. Open the amber sign to see what was read, any relevant words heard, which official source was checked and what it establishes. A related registration can help a shopper compare the full name and serial on the pack. An advertised benefit or the authenticity of an individual package requires separate evidence.
+
+Speech recognition and label reading run on the viewer’s computer. The automatic checker sends only a short product identifier to the Thai FDA. It looks up a formatted food serial in the food register, or searches safety notices by product name. A search that returns zero notices leaves the claim unverified. Existing checks also cover two counterfeit lot alerts, the Planty Life joint-treatment warning and SARA’s ingredient and strength. A camera cut, inaudible speech or unreadable packaging can still leave a passage without a finding.
 
 Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab capture documentation](https://developer.chrome.com/docs/extensions/reference/api/tabCapture)
 

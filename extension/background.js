@@ -75,7 +75,8 @@ async function start(tabId) {
     const deadline = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error("Timed out starting capture. Play the stream and try again.")), 10000);
     });
-    const response = await Promise.race([recorder("BEGIN", { id: session.id, streamId, printedClaims: health.printedClaims === true }), deadline])
+    const response = await Promise.race([recorder("BEGIN", { id: session.id, streamId, printedClaims: health.printedClaims === true,
+      liveSources: health.liveSources === true }), deadline])
       .finally(() => clearTimeout(timer));
     if (!response?.ok) throw new Error(response?.error || "Chrome could not start recording this tab.");
     return publish({ ...session, status: "monitoring", message: "Listening to the selected tab." });

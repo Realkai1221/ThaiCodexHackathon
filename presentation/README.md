@@ -8,11 +8,15 @@ Both recordings show the extension checking the publisher’s original Thai ad i
 
 ## Vistra on TikTok LIVE
 
-**New buying-advice recording.** At 22:06 Bangkok time on 28 November 2026, SureKon showed **“ถ้าจะซื้อ รอให้แน่ใจก่อน · Buying? Wait for evidence.”** over VistraOfficial’s live sale. At **0:13** we open the sign. It tells shoppers to show a pharmacist the label and the seller’s claim before buying. All nine analyzer checks returned no finding about the product or its advertised benefit.
+On 28 November 2026 during VistraOfficial’s Thai livestream, the seller discussed taking supplements with food. About 12 seconds after capture started, SureKon automatically displayed **ยังยืนยันไม่ได้ · Unable to verify**. The viewer opened the sign to see the Thai words heard, the label text, and Thai FDA food record **13-1-00449-5-0241**. The registered name includes “Plus”. The footage did not establish the precise variant, the claimed benefit or the authenticity of the package. Thirteen windows returned amber. A later, less legible label prompted a safety-notice search with zero hits. [Thai FDA food record](https://porta.fda.moph.go.th/FDA_SEARCH_ALL/PRODUCT/FRM_PRODUCT_FOOD.aspx?fdpdtno=1310044950241)
 
-[Download the buying-advice recording (43 seconds, MP4)](vistra-tiktok-buying-advice.mp4?raw=true) · [Get the tested extension build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/b0f0d499efdfd38dcc74cfa97fb755ba81beb114.zip)
+In the 12-second excerpt the sign appears around **0:07.5** and the viewer opens it around **0:07.8**. A second live test showed the same linked amber finding from the visible label after about 16 seconds, with no transcribed health claim in those windows. [Play the live-source check](surekon-vistra-live-source-check.mp4?raw=true) · [Open the evidence panel at full size](surekon-vistra-live-source-panel.png?raw=true)
 
 ### Earlier field checks
+
+At 22:06 Bangkok time on 28 November 2026, an earlier build showed **“ถ้าจะซื้อ รอให้แน่ใจก่อน · Buying? Wait for evidence.”** over VistraOfficial’s live sale. At **0:13** we open the sign. It tells shoppers to show a pharmacist the label and the seller’s claim before buying. All nine analyzer checks returned no finding about the product or its advertised benefit.
+
+[Download the buying-advice recording (43 seconds, MP4)](vistra-tiktok-buying-advice.mp4?raw=true) · [Get the tested extension build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/b0f0d499efdfd38dcc74cfa97fb755ba81beb114.zip)
 
 On 28 November 2026 at 21:56 Bangkok time, VistraOfficial was promoting magnesium bisglycinate. SureKon picked up the Thai word “แม็กนีเซียม” (magnesium) and read “VISTRA” on screen. All nine checks kept the indicator on **กำลังตรวจสตรีม · Monitoring this tab**. The clip shows monitoring without a product verdict. [Seller’s live channel](https://www.tiktok.com/@vistraofficial/live)
 
@@ -38,7 +42,7 @@ The demonstrated setup used macOS with Apple Vision, Python 3.12, Apple Command 
    python -m analyzer.server
    ```
 
-3. Leave the terminal running. The first launch downloads the Thai speech model (about 485 MB). Open the [analyzer status](http://127.0.0.1:8765/health) and look for `"status":"ready"`, `"ocr":"Apple Vision"` and `"printedClaims":true`. If port 8765 is already in use by an earlier copy, stop that analyzer in its terminal with Ctrl+C, then start this copy.
+3. Leave the terminal running. The first launch downloads the Thai speech model (about 485 MB). Open the [analyzer status](http://127.0.0.1:8765/health) and look for `"status":"ready"`, `"printedClaims":true` and `"liveSources":true`. If an earlier copy is using port 8765, stop that analyzer in its terminal with Ctrl+C, then start this copy.
 4. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the extracted **extension** folder containing `manifest.json`. Pin **ชัวร์ก่อน (SureKon)** to the toolbar. If an older copy is enabled, switch it off before the demo.
 
 ## Run the same check

@@ -30,7 +30,8 @@ if __name__ == "__main__":
             copyfile(path, PUBLIC / path.name)
     for path in (ROOT / "web/upload/language.js", ROOT / "presentation/planty-life-spoken-warning.mp4",
                  ROOT / "presentation/sara-live-rehearsal.mp4", ROOT / "presentation/vistra-tiktok-live.mp4",
-                 ROOT / "presentation/vistra-tiktok-live.png", ROOT / "presentation/vistra-tiktok-buying-advice.mp4"):
+                 ROOT / "presentation/vistra-tiktok-live.png", ROOT / "presentation/vistra-tiktok-buying-advice.mp4",
+                 ROOT / "presentation/surekon-vistra-live-source-panel.png", ROOT / "presentation/surekon-vistra-live-source-check.mp4"):
         copyfile(path, PUBLIC / path.name)
     for name, seconds in (("planty-life-spoken-warning", 20), ("vistra-tiktok-buying-advice", 25)):
         poster(PUBLIC / f"{name}.mp4", seconds, PUBLIC / f"{name}.jpg")

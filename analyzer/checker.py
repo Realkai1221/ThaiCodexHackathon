@@ -10,6 +10,7 @@ from functools import partial
 from fastapi import HTTPException
 
 from .evidence import assess, normalise
+from .live_review import review_live_product, source_busy
 from .printed_claim import has_printed_planty, printed_planty_warning, same_printed_claim
 from .printed_label import compare_neighbors, label_review, printed_fields
 from .recognition import InvalidCapture, verify_frame
@@ -33,13 +34,24 @@ class WindowChecker:
         # Printed-only passes launch independent OCR processes. They must not
         # occupy the speech model while the next live audio window arrives.
         self._printed_slot = asyncio.Semaphore(1)
+        self._source_slot = asyncio.Semaphore(1)
         self._last_printed_label = None
 
     async def check_window(self, *, audio: bytes, start_frame: bytes, end_frame: bytes, interior_frames=(),
-                           wait: bool = True, mixed_scene: bool = False):
+                           wait: bool = True, mixed_scene: bool = False, live_sources: bool = False):
         """Check one window, with additional in-passage label evidence for uploaded clips."""
         if len(audio) > MAX_AUDIO or any(len(frame) > MAX_FRAME for frame in (start_frame, *interior_frames, end_frame)):
             raise HTTPException(413, "Audio or image exceeds the per-segment size limit.")
+        if live_sources and not mixed_scene and not interior_frames:
+            reviewed, observed = await self._run(self.recognizer.recognize_live, audio, end_frame, start_frame, wait=wait)
+            finding = assess(*reviewed)
+            if finding["state"] in ("match", "warning") or finding.get("claimReview"):
+                return finding
+            # HTTP lookups use a separate bounded worker so a slow official
+            # site cannot occupy Whisper or prevent an uploaded clip analysis.
+            if self._source_slot.locked():
+                return review_live_product(finding, observed, lookup=source_busy)
+            return await self._run(review_live_product, finding, observed, wait=False, slot=self._source_slot)
         return await self._run(self._analyze, audio, start_frame, end_frame, interior_frames, mixed_scene, wait=wait)
 
     async def check_printed_claim(self, start_frame, end_frame):
@@ -145,5 +157,5 @@ class WindowChecker:
             work.exception()  # Observe errors even if the requesting client has gone away.
 
     async def close(self):
-        async with self._slot, self._printed_slot:
+        async with self._slot, self._printed_slot, self._source_slot:
             self.recognizer.work.cleanup()

@@ -29,6 +29,23 @@ COMPETING_INGREDIENT = re.compile(r"ไอบูโพรเฟน|แอสไ�
 HEARD_INGREDIENT = re.compile(LABEL_PREFIX + r"([ก-๙]{5,18}?)" + AMOUNT_PREFIX)
 THAI_SOUND_ALIKES = str.maketrans({"ภ": "พ", "ศ": "ซ", "ษ": "ซ", "ส": "ซ", "ณ": "น", "ฬ": "ล"})
 
+# Routing a fragment to a source search never grants it a verified finding.
+HEALTH_CONTEXT = re.compile(
+    r"อาหารเสริม|ผลิตภัณฑ์เสริมอาหาร|วิตามิน|แมกนีเซียม|แม็กนีเซียม|แคลเซียม|คอลลาเจน|"
+    r"ภูมิคุ้มกัน|เสริมภูมิ|การนอน|นอนไม่หลับ|หลับสบาย|นอนหลับ|ผ่อนคลาย|ขับถ่าย|ลดน้ำหนัก|"
+    r"ลดน้ำตาล|ลดไขมัน|บรรเทา|รักษาโรค|กระดูกพรุน|บำรุง(?:ตับ|ไต|ข้อ|สมอง|หัวใจ)|"
+    r"\b(?:supplements?|vitamins?|magnesium|calcium|collagen|probiotics?|sleep|insomnia|"
+    r"relaxation|immune|immunity|blood sugar|joint pain|weight loss)\b"
+)
+THAI_TEXT = re.compile(r"[ก-๙]{3,}")
+EMPTY_READING = ("", "", "")
+
+
+def has_health_context(text):
+    """Identify language worth checking. A question or denial still contains context."""
+    words = normalise(text)
+    return bool(HEALTH_CONTEXT.search(words) or HEALTH_CLAIM.search(words))
+
 
 def resembles_ingredient(before_dose):
     # Require a similar independently heard word in the ingredient position
@@ -205,46 +222,62 @@ class LocalRecognizer:
         return clean_transcript(" ".join(s.text.strip() for s in segments).strip()[:2000])
 
     def recognize(self, audio, jpeg, start_jpeg):
+        reviewed, _ = self._recognize_window(audio, jpeg, start_jpeg, live=False)
+        return reviewed
+
+    def recognize_live(self, audio, jpeg, start_jpeg):
+        """Return (strict reading, source-search observation), each (speech, end OCR, start OCR).
+
+        Only the first reading can be used for an existing warning or match. The
+        observation may contain an unfinished sentence and preserves the entire
+        available unprompted transcript, including denials and qualifications.
+        """
+        reviewed, observed = self._recognize_window(audio, jpeg, start_jpeg, live=True)
+        speech, end, start = observed
+        if has_health_context(speech):
+            end = self._live_label(jpeg, end)
+            start = end if jpeg == start_jpeg else self._live_label(start_jpeg, start)
+        return reviewed, (speech, end, start)
+
+    def _live_label(self, jpeg, reading):
+        # Try the alternate language order only when a health-related utterance
+        # accompanies a label whose health terminology hasn't been read yet.
+        text = normalise(reading)
+        if (has_health_context(text) or PRINTED_PLANTY_NAME.search(text)
+                or SARA_NAME.search(text) or LOT_BRAND.search(text)):
+            return reading
+        known = set(reading.splitlines())
+        additions = []
+        for line in self.read_thai_text(jpeg).splitlines():
+            if THAI_TEXT.search(line) and line not in known:
+                additions.append(line)
+                known.add(line)
+        if not additions:
+            return reading
+        # Preserve both observations, including contradictory print.
+        return "\n".join(filter(None, [reading, *additions]))
+
+    def _recognize_window(self, audio, jpeg, start_jpeg, *, live):
         verify_frame(jpeg)
         verify_frame(start_jpeg)
         samples = speech_samples(audio)
-        if np.sqrt(np.mean(samples ** 2)) < 0.0003:
-            return "", "", ""
-        if ends_during_speech(samples):
-            phrases = enclosed_phrases(samples)
-            if not phrases:
-                return "", "", ""
-            label = self.read_label(jpeg)
-            visible = normalise(label)
-            printed_name = PRINTED_PLANTY_NAME.search(visible)
-            # A partly legible cream package justifies a speech pass. This hint
-            # cannot establish identity; the two logo words still have to be read.
-            if (SARA_NAME.search(visible) or LOT_BRAND.search(visible)
-                    or not (printed_name or "cream" in visible or "ครีม" in visible)):
-                return "", "", ""
-            heard = named_statement(self._segments(samples, word_timestamps=True), phrases)
-            if not heard:
-                return "", "", ""
-            start_label = label if start_jpeg == jpeg else self.read_label(start_jpeg)
-            start_visible = normalise(start_label)
-            if SARA_NAME.search(start_visible) or LOT_BRAND.search(start_visible):
-                return "", "", ""
-            if not printed_name:
-                logo = self.read_logo(jpeg)
-                if not PRINTED_PLANTY_NAME.fullmatch(normalise(logo)):
-                    return "", "", ""
-                label += "\n" + logo
-            return heard, label, label if start_jpeg == jpeg else start_label
-        heard = self.transcribe(samples)
-        if not heard:
-            return "", "", ""
+        has_audio = np.sqrt(np.mean(samples ** 2)) >= 0.0003
+        if has_audio and ends_during_speech(samples):
+            return self._recognize_open_window(samples, jpeg, start_jpeg, live=live)
+
+        heard = self.transcribe(samples) if has_audio else ""
+        if not heard and not live:
+            return EMPTY_READING, EMPTY_READING
         label = self.read_label(jpeg)
         start_label = label if start_jpeg == jpeg else self.read_label(start_jpeg)
+        observed = (heard, label, start_label)
+        if not heard:
+            return EMPTY_READING, observed
         speech = normalise(heard)
         if NEGATION.search(speech):
-            return heard, label, start_label
+            return observed, observed
         # Only a clearly heard dose can trigger a vocabulary-assisted spelling
-        # check. Treatment warnings always use the unprompted transcription.
+        # check. Source search always receives the independent first pass.
         dose = DOSE_CUE.search(speech)
         if (dose and LABEL_END.fullmatch(speech[dose.end():]) and resembles_ingredient(speech[:dose.start()])
                 and not HEALTH_CLAIM.search(speech)
@@ -252,5 +285,38 @@ class LocalRecognizer:
                 and assess(heard, label, start_label)["state"] != "match"):
             clarified = self.transcribe(samples, INGREDIENT_NAMES)
             if assess(clarified, label, start_label)["state"] == "match":
-                heard = clarified
-        return heard, label, start_label
+                return (clarified, label, start_label), observed
+        return observed, observed
+
+    def _recognize_open_window(self, samples, jpeg, start_jpeg, *, live):
+        phrases = enclosed_phrases(samples)
+        if not phrases and not live:
+            return EMPTY_READING, EMPTY_READING
+        label = self.read_label(jpeg)
+        visible = normalise(label)
+        printed_name = PRINTED_PLANTY_NAME.search(visible)
+        cream_hint = printed_name or "cream" in visible or "ครีม" in visible
+        named_pass = phrases and cream_hint and not (SARA_NAME.search(visible) or LOT_BRAND.search(visible))
+        statement = ""
+        full_speech = ""
+        if named_pass:
+            segments = self._segments(samples, word_timestamps=True)
+            statement = named_statement(segments, phrases)
+            if live:
+                full_speech = clean_transcript(" ".join(s.text.strip() for s in segments).strip()[:2000])
+        elif live:
+            full_speech = self.transcribe(samples)
+
+        if not statement and not live:
+            return EMPTY_READING, EMPTY_READING
+        start_label = label if start_jpeg == jpeg else self.read_label(start_jpeg)
+        observed = (full_speech, label, start_label)
+        start_visible = normalise(start_label)
+        if not statement or SARA_NAME.search(start_visible) or LOT_BRAND.search(start_visible):
+            return EMPTY_READING, observed
+        if not printed_name:
+            logo = self.read_logo(jpeg)
+            if not PRINTED_PLANTY_NAME.fullmatch(normalise(logo)):
+                return EMPTY_READING, observed
+            label += "\n" + logo
+        return (statement, label, label if start_jpeg == jpeg else start_label), observed

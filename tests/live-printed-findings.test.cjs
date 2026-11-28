@@ -32,6 +32,17 @@ const spokenWarning = {
 const spokenMatch = {
   state: "match", transcript: "ซาร่ามีพาราเซตามอล 500 มิลลิกรัมต่อเม็ด", source: sara.source
 };
+// Mock analyzer response. The fixture exercises how the extension presents a registry
+// result that identifies a candidate product but cannot corroborate the claimed benefit.
+const unresolved = {
+  state: "unknown", scope: "live-product", titleTh: "ยังยืนยันไม่ได้", titleEn: "Unable to verify",
+  detailTh: "ข้อมูลทะเบียนยังยืนยันสรรพคุณที่อ้างไม่ได้", detailEn: "The record cannot establish the claimed benefit.",
+  observedProduct: "VISTRA Magnesium Bisglycinate", healthClaimHeard: true,
+  transcript: "ช่วยให้ผ่อนคลายแล้วก็นอนหลับ", sourceStatus: "record",
+  source: { title: "Thai FDA food record · checked", titleTh: "อย. · ตรวจทะเบียนอาหารเมื่อ",
+    url: "https://porta.fda.moph.go.th/FDA_SEARCH_ALL/PRODUCT/FRM_PRODUCT_FOOD.aspx?fdpdtno=1310044950241",
+    date: "2026-11-28" }
+};
 
 // Drain promise continuations (including serialized worker messages) between timer tasks.
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -100,7 +111,7 @@ function captureMedia(clock) {
   };
 }
 
-function makePage(runtime) {
+function makePage(runtime, visibleVideo) {
   const nodes = new Map();
   const documentEvents = new Map();
   const select = name => nodes.get("." + name);
@@ -151,7 +162,7 @@ function makePage(runtime) {
   const document = {
     createElement: () => host,
     documentElement: { append(element) { element.isConnected = true; } },
-    querySelectorAll: selector => selector === "video" ? [video] : [],
+    querySelectorAll: selector => selector === "video" && visibleVideo ? [video] : [],
     addEventListener(name, handler) { documentEvents.set(name, handler); }
   };
   const window = {
@@ -169,11 +180,14 @@ function makePage(runtime) {
       return {
         connected: host.isConnected, kind: select("wrap")?.dataset.kind,
         symbol: select("symbol")?.textContent, quote: select("quote")?.textContent,
+        titleTh: select("thai")?.textContent, titleEn: select("english")?.textContent,
+        product: select("product")?.textContent, productHidden: select("product")?.hidden,
         quoteHidden: select("quote")?.hidden, sourceHref: select("source")?.href,
         sourceHidden: select("source")?.hidden, sourceText: select("source")?.textContent,
         panelHidden: select("panel")?.hidden
       };
     },
+    setVideoVisible: value => { visibleVideo = value; },
     seek: () => documentEvents.get("seeking")({ target: video }),
     stop: () => select("end").click(),
     expand: () => select("toggle").click()
@@ -193,7 +207,7 @@ function messagePort() {
   };
 }
 
-async function startLive() {
+async function startLive({ liveSources = true, visibleVideo = true } = {}) {
   const clock = createClock();
   const worker = messagePort(), recorder = messagePort(), tab = messagePort();
   const id = "checker";
@@ -201,7 +215,7 @@ async function startLive() {
   const tabInfo = { id: 41, url: "https://www.youtube.com/watch?v=test", title: "Test video" };
   const viewer = { id, tab: tabInfo, url: tabInfo.url, documentId: "video-document" };
   const popup = message => worker.receive(message, { id, url: getURL("popup.html") });
-  const page = makePage({ id, onMessage: tab.onMessage, sendMessage: message => worker.receive(message, viewer) });
+  const page = makePage({ id, onMessage: tab.onMessage, sendMessage: message => worker.receive(message, viewer) }, visibleVideo);
   const pageContext = vm.createContext(page.globals);
   const requests = [], signs = [], storage = {};
   let open = false;
@@ -209,7 +223,7 @@ async function startLive() {
   function fetch(url, options) {
     const route = new URL(url).pathname;
     if (route === "/health") return Promise.resolve({
-      ok: true, json: async () => ({ status: "ready", printedClaims: true })
+      ok: true, json: async () => ({ status: "ready", printedClaims: true, ...(liveSources == null ? {} : { liveSources }) })
     });
     // Hold each real outbound POST independently. An aborted request can still deliver
     // a queued reply in these tests, so cancellation cannot make a stale-result test pass.
@@ -283,7 +297,7 @@ function assertSign(page, expected) {
   const sign = page.sign();
   assert.equal(sign.connected, true);
   assert.equal(sign.kind, expected.state);
-  assert.equal(sign.symbol, expected.state === "warning" ? "⚠" : "✓");
+  assert.equal(sign.symbol, { warning: "⚠", match: "✓", unknown: "?" }[expected.state]);
   if (sign.panelHidden) page.expand();
   const panel = page.sign();
   assert.equal(panel.panelHidden, false);
@@ -301,6 +315,81 @@ test("a recorded audio warning reaches the overlay while printed replies are wit
   await request.respond(spokenWarning);
   assertSign(live.page, spokenWarning);
 });
+
+test("a visible video automatically shows an amber sign with the spoken claim, product and official source", async () => {
+  const live = await startLive();
+  const audio = await live.takeRequest(AUDIO);
+  assert.equal(audio.options.body.get("liveSources"), "true");
+  await audio.respond(unresolved);
+  const sign = live.page.sign();
+  assert.equal(sign.kind, "unknown");
+  assert.equal(sign.titleTh, unresolved.titleTh);
+  assert.equal(sign.titleEn, "Unable to verify");
+  assert.equal(sign.panelHidden, true);
+  assertSign(live.page, unresolved);
+  assert.equal(live.page.sign().productHidden, false);
+  assert.ok(live.page.sign().product.includes(unresolved.observedProduct));
+  assert.equal((await live.state()).finding.sourceStatus, "record");
+});
+
+for (const [condition, capability, startVisible, endVisible] of [
+  ["the analyzer does not advertise it", null, true, true],
+  ["the video is missing from the starting frame", true, false, true],
+  ["the video is missing from the ending frame", true, true, false],
+  ["there is no visible video", true, false, false]
+]) {
+  test("the recorder omits live source lookup when " + condition, async () => {
+    const live = await startLive({ liveSources: capability, visibleVideo: startVisible });
+    live.page.setVideoVisible(endVisible);
+    const audio = await live.takeRequest(AUDIO);
+    assert.equal(audio.options.body.has("liveSources"), false);
+  });
+}
+
+for (const [printed, expected] of [[planty, planty], [sara, unresolved]]) {
+  for (const printedFirst of [true, false]) {
+    const order = printedFirst ? "printed reply first" : "spoken reply first";
+    test("unverified health claim and " + printed.scope + " keep " + expected.state + " (" + order + ")", async () => {
+      const live = await startLive();
+      const printedRequest = await live.takeRequest(PRINT);
+      const audioRequest = await live.takeRequest(AUDIO);
+      const replyPrint = () => printedRequest.respond({ finding: printed });
+      const replySpeech = () => audioRequest.respond(unresolved);
+      const replies = printedFirst ? [replyPrint, replySpeech] : [replySpeech, replyPrint];
+      for (const reply of replies) await reply();
+      assertSign(live.page, expected);
+      const kinds = live.signs.map(sign => sign?.kind);
+      const firstExpected = kinds.indexOf(expected.state);
+      assert.notEqual(firstExpected, -1);
+      assert.ok(kinds.slice(firstExpected).every(kind => kind === expected.state));
+    });
+  }
+}
+
+for (const labelState of ["unknown", "match"]) {
+  test("a label-only " + labelState + " followed by printed green preserves the spoken claim until its original expiry", async () => {
+    const live = await startLive();
+    const firstAudio = await live.takeRequest(AUDIO);
+    const originalDeadline = live.clock.performance.now() + 20000;
+    await firstAudio.respond(unresolved);
+    assertSign(live.page, unresolved);
+
+    const labelWindow = await live.takeRequest(AUDIO);
+    await labelWindow.respond({
+      ...unresolved, state: labelState, transcript: "", healthClaimHeard: false,
+      titleTh: "ข้อมูลฉลาก", titleEn: "Label detail"
+    });
+    const printed = await live.takeRequest(PRINT);
+    await printed.respond({ finding: sara });
+    assertSign(live.page, unresolved);
+    assert.deepEqual((await live.state()).finding, unresolved);
+
+    await live.clock.until(() => live.page.sign().kind === "quiet", "The original spoken finding did not expire");
+    const clearedAt = live.clock.performance.now();
+    assert.ok(clearedAt >= originalDeadline && clearedAt <= originalDeadline + 300,
+      "The spoken claim must clear at the first recorder tick after its own deadline");
+  });
+}
 
 for (const [product, finding] of [["Planty", planty], ["SARA", sara]]) {
   test(product + " printed finding reaches the sign with its quote and source", async () => {

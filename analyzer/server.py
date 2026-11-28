@@ -51,17 +51,17 @@ async def validate_upload(request: Request, call_next):
 
 def health(request: Request):
     recognizer = request.app.state.checker.recognizer
-    return {"status": "ready", "model": recognizer.model_name, "ocr": recognizer.ocr_name, "printedClaims": True}
+    return {"status": "ready", "model": recognizer.model_name, "ocr": recognizer.ocr_name, "printedClaims": True, "liveSources": True}
 
 
 async def analyze(request: Request, audio: UploadFile, frame: UploadFile, startFrame: UploadFile,
-                  mixedScene: bool = Form(False)):
+                  mixedScene: bool = Form(False), liveSources: bool = Form(False)):
     finding = await request.app.state.checker.check_window(
         audio=await audio.read(MAX_AUDIO + 1),
         start_frame=await startFrame.read(MAX_FRAME + 1),
         end_frame=await frame.read(MAX_FRAME + 1),
         wait=False,
-        mixed_scene=mixedScene,
+        mixed_scene=mixedScene, live_sources=liveSources,
     )
     # The upload report can show a separate review of a spoken claim when the
     # item is unidentified. The live sign has room for one finding.

@@ -28,6 +28,21 @@ function expireFinding(s, now = performance.now()) {
   return true;
 }
 
+function isUnverifiedSpokenClaim(finding) {
+  return finding.state === "unknown" && finding.scope === "live-product" && finding.healthClaimHeard === true;
+}
+
+function keepCurrentFinding(current, incoming) {
+  if (!current || incoming.state === "warning") return false;
+  if (current.state === "warning") return true;
+  if (incoming.state === "unknown") {
+    return !isUnverifiedSpokenClaim(incoming) && (current.state === "match" || isUnverifiedSpokenClaim(current));
+  }
+  // An unsolicited label check cannot answer the benefit the seller claimed.
+  return isUnverifiedSpokenClaim(current) && incoming.state === "match" &&
+    (incoming.scope === "printed-label" || !incoming.transcript?.trim());
+}
+
 // The recorder owns the evidence deadline. Every update, including a reply to
 // the read-aloud controls, describes the same current finding.
 function nextFindingState(s) {
@@ -203,6 +218,7 @@ async function analyze(s, item) {
     data.append("audio", item.audio, "segment.webm");
     data.append("startFrame", item.startFrame, "label-start.jpg");
     data.append("frame", item.frame, "label.jpg");
+    if (item.liveSources) data.append("liveSources", "true");
     if (item.mixedScene) data.append("mixedScene", "true");
     const response = await fetch(API, {
       method: "POST", body: data, signal: controller.signal, credentials: "omit", redirect: "error"
@@ -229,10 +245,8 @@ async function analyze(s, item) {
     if ((sceneReady && item.generation === s.generation) || justHeard) {
       s.busy = false;
       expireFinding(s);
-      const protectedFinding = (finding.state === "unknown" && ["printed-label", "printed-claim"].includes(s.finding?.scope)) ||
-        (finding.state === "match" && s.finding?.state === "warning");
       const eligible = !item.mixedScene || finding.scope === "spoken-claim";
-      if (eligible && finding.state !== "quiet" && !protectedFinding && age < MAX_RESULT_AGE_MS) {
+      if (eligible && finding.state !== "quiet" && !keepCurrentFinding(s.finding, finding) && age < MAX_RESULT_AGE_MS) {
         s.finding = finding;
         s.findingExpires = item.ended + (justHeard ? RECENT_SPOKEN_MS : MAX_RESULT_AGE_MS);
       }
@@ -278,7 +292,7 @@ async function checkPrintedPair(s, first, last, ended) {
     if ((!warning && !match) || controller.signal.aborted) return;
     if (s.stopped || s.generation !== generation || !await checkScene(s) || s.generation !== generation || s.stopped) return;
     expireFinding(s);
-    if (performance.now() - ended >= MAX_RESULT_AGE_MS || (match && s.finding?.state === "warning")) return;
+    if (performance.now() - ended >= MAX_RESULT_AGE_MS || keepCurrentFinding(s.finding, finding)) return;
     s.finding = finding;
     s.findingExpires = ended + MAX_RESULT_AGE_MS;
     await notify(s, "FINDING", nextFindingState(s));
@@ -307,6 +321,7 @@ function recordWindow(s) {
   const generation = s.generation;
   const audioEpoch = s.audioEpoch;
   const recorder = new MediaRecorder(s.audio, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 32000 });
+  const sourceVideo = s.liveSources && s.hasVisibleVideo;
   const startingFrame = snapshot();
   s.recorders.add(recorder);
   const parts = [];
@@ -328,7 +343,7 @@ function recordWindow(s) {
       const [startFrame, frame] = await Promise.all([startingFrame, snapshot()]);
       if (!startFrame || !frame || s.stopped || endGeneration !== s.generation || ended <= s.lastSubmittedEnd) return;
       const audio = new Blob(parts, { type: recorder.mimeType });
-      const item = { audio, startFrame, frame, audioEpoch, generation: endGeneration, mixedScene: generation !== endGeneration, ended };
+      const item = { audio, startFrame, frame, audioEpoch, liveSources: sourceVideo && s.hasVisibleVideo, generation: endGeneration, mixedScene: generation !== endGeneration, ended };
       s.lastSubmittedEnd = ended;
       if (s.request) s.pending = item;
       else void analyze(s, item);
@@ -355,10 +370,10 @@ async function tick(s) {
   if (!s.stopped) s.tick = setTimeout(() => tick(s), SAMPLE_MS);
 }
 
-async function begin({ id, streamId, printedClaims }) {
+async function begin({ id, streamId, printedClaims, liveSources }) {
   release(current);
   const s = { id, generation: 0, stopped: false, recorders: new Set(), nextWindow: 0,
-    lastSubmittedEnd: -1, pending: null, request: null, printedClaims };
+    lastSubmittedEnd: -1, pending: null, request: null, printedClaims, liveSources };
   current = s;
   try {
     const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };

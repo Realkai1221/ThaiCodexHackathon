@@ -33,7 +33,7 @@
       .wrap[data-kind="match"] .strip { background:#e1f4df; color:#175236; border-color:#327348; }
       .wrap[data-kind="unknown"] .strip { background:#fff1c4; color:#5c4006; border-color:#916a1a; }
       .panel { width:344px; max-width:100%; margin:6px 0 0 auto; padding:14px; background:#fafaf6; color:#163c34; border:1px solid #9bad9d; border-radius:12px; box-shadow:0 5px 26px #10241e35; max-height:min(calc(100vh - 104px),420px); overflow:auto; overflow-wrap:anywhere; }
-      p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.quote,.notice { font-size:14px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
+      p { margin:0; }.body-th { font-size:16px; font-weight:650; }.body-en,.product,.quote,.notice { font-size:14px; margin-top:6px; }.quote { border-left:3px solid #a5b9a6; padding-left:7px; }
       .translation summary { display:none; font-size:14px; color:#124d3b; cursor:pointer; }
       .source { display:flex; align-items:center; width:fit-content; min-height:44px; font-size:14px; color:#124d3b; font-weight:650; text-decoration:underline; text-underline-offset:2px; margin-top:6px; }
       .listen { margin-top:6px; min-height:44px; border:1px solid #9bad9d; border-radius:8px; background:#ecf2e4; padding:6px 10px; color:#163c34; font-weight:650; font-size:15px; }
@@ -54,7 +54,7 @@
         <button class="end" aria-label="หยุดตรวจ · Stop monitoring"><span>หยุด</span><span lang="en">Stop</span></button>
       </div>
       <div class="panel" id="cb-panel" hidden>
-        <p class="body-th"></p><details class="translation"><summary lang="en">English explanation</summary><p class="body-en" lang="en"></p></details><p class="quote" hidden></p>
+        <p class="body-th"></p><details class="translation"><summary lang="en">English explanation</summary><p class="body-en" lang="en"></p></details><p class="product" dir="auto" hidden></p><p class="quote" dir="auto" hidden></p>
         <div class="actions"><a class="source" target="_blank" rel="noopener noreferrer" hidden></a>
         <button class="listen" hidden></button></div><p class="notice" role="status" hidden></p>
       </div>
@@ -186,7 +186,7 @@
       ui("sr").textContent = "การตรวจหยุดลง · Monitoring stopped";
       ui("body-th").textContent = "เปิดส่วนขยายเพื่อเริ่มตรวจอีกครั้ง";
       ui("body-en").textContent = state.message || "Open the toolbar to restart the checker.";
-      for (const name of ["quote", "source", "listen", "notice"]) ui(name).hidden = true;
+      for (const name of ["product", "quote", "source", "listen", "notice"]) ui(name).hidden = true;
       ui("source").removeAttribute("href");
       const end = ui("end");
       end.setAttribute("aria-label", "ปิด · Dismiss");
@@ -205,7 +205,8 @@
     const finding = state.finding;
     const kind = finding && Object.hasOwn(fallback, finding.state) ? finding.state : "quiet";
     const waiting = Boolean(state.waiting && kind === "quiet");
-    const key = JSON.stringify([kind, finding?.titleTh, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, waiting]);
+    const productKey = finding?.sourceStatus === "record" ? finding.source?.url : finding?.observedProduct;
+    const key = JSON.stringify([kind, finding?.titleTh, productKey, finding?.detailTh, finding?.source?.url, finding?.source?.date, state.status, waiting]);
     const changed = key !== findingKey;
     if (changed) {
       finishSpeech(true);
@@ -223,8 +224,11 @@
     ui("english").textContent = translation;
     ui("toggle").setAttribute("aria-label", thai + " · " + translation);
     if (changed) ui("sr").textContent = thai + " · " + translation;
-    ui("body-th").textContent = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "รุ่นนี้ตรวจรุ่นการผลิตตามประกาศเตือนยาปลอมของ อย. คำโฆษณาของ Planty Life และข้อมูลฉลากยาซาร่า";
-    ui("body-en").textContent = waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "This version checks two Thai FDA counterfeit lot alerts, the Planty Life advertising alert and SARA’s registered label details.";
+    ui("body-th").textContent = waiting ? "ตัววิเคราะห์กำลังทำงาน ระบบจะตรวจช่วงถัดไปให้อัตโนมัติ" : current?.detailTh || "กำลังฟังคำโฆษณาและอ่านฉลากผลิตภัณฑ์สุขภาพ เมื่อมีข้อมูลให้ตรวจ ระบบจะแสดงผลเทียบกับข้อมูลของ อย.";
+    ui("body-en").textContent = waiting ? "The analyzer is busy. The next available segment will be checked automatically." : current?.detailEn || "Listening for a health-product claim or label to compare with Thai FDA records.";
+    const product = current?.observedProduct;
+    ui("product").hidden = !product;
+    ui("product").textContent = product ? "บนฉลาก · On screen — " + product : "";
     const quote = current?.printedQuote || current?.transcript;
     ui("quote").hidden = !quote;
     ui("quote").textContent = quote ? "“" + quote + "”" : "";

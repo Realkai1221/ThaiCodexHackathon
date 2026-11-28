@@ -1,6 +1,6 @@
 # Local stream analyzer
 
-The Chrome extension sends a short recording of the selected tab with images from the beginning and end of the recording to this service on your computer. A Thai-tuned Whisper model transcribes the speech. Apple Vision or Tesseract reads the visible label at both ends. Each recording is checked independently against four reviewed Thai records, including two lot-specific counterfeit alerts.
+The Chrome extension sends a short recording of the selected tab with images from the beginning and end of the recording to this service on your computer. A Thai-tuned Whisper model transcribes the speech. Apple Vision or Tesseract reads the visible label at both ends. The checker compares reviewed claims and lot alerts, and can look up unfamiliar health products in official Thai sources.
 
 ## Run from the repository root
 
@@ -25,7 +25,11 @@ curl -F 'audio=@segment.webm;type=audio/webm' -F 'startFrame=@start.jpg;type=ima
 python -m unittest discover -s analyzer -v
 ```
 
-The endpoint accepts one independently decodable WebM audio segment (up to 15 seconds / 6 MiB) and two JPEGs (up to 2 MiB each). It returns `quiet`, `warning`, `match` or `unknown` with Thai and English explanations, the observed transcript and ending frame text, and an applicable source. Silence and routine prices stay quiet. Recognition failures return a service error.
+The endpoint accepts one independently decodable WebM audio segment (up to 15 seconds / 6 MiB) and two JPEGs (up to 2 MiB each). It returns `quiet`, `warning`, `match` or `unknown` with Thai and English explanations and an applicable source. Recognition failures return a service error.
+
+The extension checks for `liveSources: true` in the health response and sends the form field `liveSources=true` when it captures a visible video at both ends. In a continuous scene, the analyzer can search the official Thai FDA safety notices using a locally extracted product name or fetch a Thai FDA food record by its formatted serial. A reviewed Vistra name variant can locate a candidate food record. The official page supplies the record fields. Searches are bounded, briefly cached and receive only the short identifier. Audio, images and transcripts stay on the device during automatic checks. [Thai FDA safety notices](https://safetyalert.fda.moph.go.th/) · [Vistra food record](https://porta.fda.moph.go.th/FDA_SEARCH_ALL/PRODUCT/FRM_PRODUCT_FOOD.aspx?fdpdtno=1310044950241)
+
+An inconclusive live finding has `state: unknown`, `scope: live-product` and a `sourceStatus` describing the lookup. The panel distinguishes a related registration, possible safety notices, an empty search, unavailable service and insufficient product details. A narrow green food-registration result requires a complete statement of the number, the same serial and full registered name in both images, and an active official record. A registration alone cannot substantiate a benefit or authenticate a package. Ordinary prices or conversation with no detected health product stay quiet.
 
 For an unnamed treatment claim, a Planty Life warning requires an affirmative transcription and the product label in both images. When a camera cut interrupts a sentence, the extension can also check a completed statement in which the speaker names Planty Life and the ending image corroborates the name. That warning quotes the spoken claim. [Planty Life alert](https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/)
 
@@ -51,7 +55,7 @@ finding = await request.app.state.checker.check_window(
 timed_finding = {**finding, "startMs": start_ms, "endMs": end_ms}
 ```
 
-The [sample JSON](examples/window-warning.json) came from the running analyzer with synthetic Thai speech and a Planty Life label at both ends. Every finding has the same keys. `source` is null for `quiet` and `unknown`. The returned `labelText` comes from the ending frame. The checker uses the starting frame internally to verify identity.
+The [sample JSON](examples/window-warning.json) came from the running analyzer with synthetic Thai speech and a Planty Life label at both ends. `source` is null for quiet windows. An inconclusive live-source lookup can include its official URL. The returned `labelText` comes from the ending frame. The checker uses the starting frame internally to verify identity.
 
 The clip caller waits up to 30 seconds for the shared inference slot. Chrome uses `wait=False` to skip a busy window. Both paths can return HTTP 429 with `Retry-After: 1`. Oversized media returns 413, malformed media returns 422, and a recognition failure returns 503. Mark the report incomplete if a window ultimately fails.
 
