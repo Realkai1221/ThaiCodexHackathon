@@ -17,6 +17,17 @@ Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab ca
 
 Teammates on macOS can check their analyzer installation with `python tests/check-live-analyzer.py` in the activated environment. The [six-case check](tests/check-live-analyzer.py) generates Thai speech locally and sends it with product-card images through the same endpoint Chrome uses.
 
+### Use the same MP4 for Chrome and clip uploads
+
+From the repository root, activate the analyzer environment on a Mac with the Kanya voice and run the following commands. Choose a new output filename if the file already exists.
+
+```sh
+python tests/check-live-analyzer.py --make-test-clip /tmp/thai-checker-replay/claim.mp4
+python -m http.server 8770 --bind 127.0.0.1 --directory /tmp/thai-checker-replay
+```
+
+Open the [local test video](http://127.0.0.1:8770/claim.mp4) in desktop Chrome. Enable the extension on that tab, then play or replay the video. The visible card reads Planty Life. The Thai voice makes the arthritis claim at 5, 14 and 23 seconds, with pauses between readings. The file contains just the label and audio. The extension supplies any sign during playback. The upload developer can select this same MP4 and compare the returned state and official source.
+
 ## Prerecorded player
 
 **[Play on GitHub Pages](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Download the offline demo](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip)

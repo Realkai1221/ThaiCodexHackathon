@@ -1,11 +1,14 @@
-"""macOS smoke check. With the analyzer running, use its venv: python tests/check-live-analyzer.py"""
+"""macOS smoke check; use --make-test-clip OUTPUT.mp4 to create a replayable input."""
 
+import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
 import av
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 
@@ -32,9 +35,14 @@ CASES = [
 ]
 
 
-def make_speech(folder, name, text):
+def synthesize(folder, name, text):
     source = folder / f"{name}.aiff"
     subprocess.run(["say", "-v", "Kanya", "-r", "165", "-o", str(source), text], check=True)
+    return source
+
+
+def make_speech(folder, name, text):
+    source = synthesize(folder, name, text)
     # Encode an independent mono WebM/Opus segment as Chrome does.
     with av.open(str(source)) as audio, av.open(str(folder / f"{name}.webm"), "w") as webm:
         stream = webm.add_stream("libopus", rate=48000)
@@ -61,6 +69,48 @@ def make_label(folder, name, lines):
     image.save(folder / f"{name}.jpg", quality=94)
 
 
+def make_test_clip(folder, output):
+    """Generate an ordinary H.264/AAC file with no checker results or timing cues."""
+    if output.exists():
+        raise SystemExit(f"Choose a new filename; {output} already exists.")
+    source = synthesize(folder, "treatment", PHRASES["treatment"])
+    rate = 48000
+    with av.open(str(source)) as speech:
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=rate)
+        frames = [chunk for frame in speech.decode(audio=0) for chunk in resampler.resample(frame)]
+        frames.extend(resampler.resample(None))
+        words = np.concatenate([frame.to_ndarray().ravel() for frame in frames])
+    duration = 32
+    samples = np.zeros(rate * duration, dtype=np.int16)
+    for second in (5, 14, 23):
+        start = second * rate
+        samples[start:start + len(words)] = words
+
+    make_label(folder, "planty", LABELS["planty"])
+    with Image.open(folder / "planty.jpg") as card, av.open(
+        str(folder / "claim.mp4"), "w", options={"movflags": "+faststart"}
+    ) as movie:
+        ImageDraw.Draw(card).text((46, 340), "Test recording / Synthetic Thai speech", fill="black",
+                                  font=ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 24))
+        video = movie.add_stream("libx264", rate=2)
+        video.width, video.height = card.size
+        video.pix_fmt = "yuv420p"
+        audio = movie.add_stream("aac", rate=rate)
+        audio.layout = "mono"
+        block = rate // 2
+        for start in range(0, len(samples), block):
+            movie.mux(video.encode(av.VideoFrame.from_image(card)))
+            frame = av.AudioFrame.from_ndarray(samples[None, start:start + block], format="s16", layout="mono")
+            frame.sample_rate = rate
+            movie.mux(audio.encode(frame))
+        movie.mux(video.encode())
+        movie.mux(audio.encode())
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with (folder / "claim.mp4").open("rb") as source_file, output.open("xb") as target:
+        shutil.copyfileobj(source_file, target)
+    print(f"Wrote {output} ({duration}s). Spoken phrase at 0:05, 0:14 and 0:23.")
+
+
 def request(*args):
     result = subprocess.run(
         ["curl", "--silent", "--show-error", "--fail-with-body", "--max-time", "120", *args],
@@ -72,6 +122,14 @@ def request(*args):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--make-test-clip", metavar="OUTPUT.mp4", type=Path,
+                        help="generate a Planty Life test input for uploads and Chrome playback, then exit")
+    args = parser.parse_args()
+    if args.make_test_clip:
+        with tempfile.TemporaryDirectory(prefix="thai-checker-clip-") as directory:
+            make_test_clip(Path(directory), args.make_test_clip)
+        return
     health = request(f"{URL}/health")
     if health.get("status") != "ready":
         raise SystemExit("Wait until the local analyzer reports ready.")
