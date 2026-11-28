@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
-from .evidence import SARA_RECORD, normalise
+from .evidence import LOT_BRAND, PLANTY_NAME, SARA_NAME, SARA_RECORD, normalise
 from .live_review import review_live_product
 from .live_sources import check_live_sources
 from .recognition import InvalidCapture
@@ -248,6 +248,9 @@ def look_up_clip_product(recognizer, passages, labels):
     for start, end, finding in sorted(passages, key=lambda item: item[2]["state"] != "unknown")[:LOOKUP_WINDOWS]:
         times = label_times(start, end)
         observed = (finding.get("transcript", ""), text(times[-1]), text(times[0]))
+        printed = normalise(observed[1] + "\n" + observed[2])
+        if any(pattern.search(printed) for pattern in (PLANTY_NAME, SARA_NAME, LOT_BRAND)):
+            continue  # The reviewed records, not a name search, speak for these products.
         if not product_query(finding, observed):
             continue
         result = review_live_product(finding, observed, lookup=check_live_sources)

@@ -203,3 +203,11 @@ class ClipFdaLookupTests(unittest.TestCase):
         labels = {time: b"x" for time in label_times(0, 6500)}
         with patch("analyzer.clips.check_live_sources", side_effect=AssertionError("must not look up")):
             self.assertIsNone(look_up_clip_product(recognizer, [(0, 6500, {"state": "quiet", "transcript": ""})], labels))
+
+
+    def test_products_with_reviewed_records_are_not_searched_again(self):
+        from analyzer.clips import look_up_clip_product
+        recognizer = SimpleNamespace(read_label=lambda jpeg: "Planty Life Body Cream")
+        labels = {time: b"x" for time in label_times(0, 6500)}
+        with patch("analyzer.clips.check_live_sources", side_effect=AssertionError("must not look up")):
+            self.assertIsNone(look_up_clip_product(recognizer, [(0, 6500, {"state": "quiet", "transcript": ""})], labels))
