@@ -73,7 +73,8 @@ function trackProgress(job, size) {
       else if (state.phase === "checking" && state.total > 0) {
         setProgress("checkingWindow", 8 + 87 * state.checked / state.total,
           { n: Math.min(state.checked + 1, state.total), total: state.total });
-      } else if (state.phase === "labels") setProgress("comparing", 97);
+      } else if (state.phase === "fda") setProgress("fda", 96);
+      else if (state.phase === "labels") setProgress("comparing", 98);
     } catch {
       // The final result reports any failure.
     }
@@ -340,7 +341,9 @@ function renderFindings({ report, complete }) {
     label.append(node("dt", messages.endFrame), labelText);
     observations.append(speech, label);
     card.append(observations);
-    const link = state !== "unknown" && sourceLink(finding.source, state);
+    // A Thai FDA lookup result is itself the evidence, so its record link shows even while unverified.
+    const lookup = finding.scope === "live-product";
+    const link = (state !== "unknown" || lookup) && sourceLink(finding.source, lookup ? "match" : state);
     if (link) card.append(link);
     findingsList.append(card);
   }

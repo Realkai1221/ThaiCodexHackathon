@@ -318,3 +318,17 @@ test("a long, large video is checked one minute from the playhead and findings k
   tooBig.element("video-file").fire("change");
   assert.equal(tooBig.element("error").hidden, false);
 });
+
+test("a Thai FDA lookup result links to the official record it came from", async () => {
+  const app = loadUpload(async () => ({ ok: true, json: async () => ({ checkedWindows: 2, totalWindows: 2, fdaLookup: "record",
+    findings: [{ startMs: 0, endMs: 6500, state: "unknown", scope: "live-product", titleTh: "พบข้อมูลในทะเบียน อย.",
+      titleEn: "Found in the Thai FDA register", detailTh: "ทะเบียน", detailEn: "record",
+      source: { url: "https://porta.fda.moph.go.th/FDA_SEARCH_ALL/PRODUCT/FRM_PRODUCT_FOOD.aspx?fdpdtno=1310044950241",
+        title: "Thai FDA food record · checked", titleTh: "อย. · ตรวจทะเบียนอาหารเมื่อ", date: "2026-11-28" } }] }) }));
+  app.select("vistra.mp4");
+  await app.submit();
+  const card = app.element("findings").children[0];
+  const link = card.children.find(child => child.tag === "a");
+  assert.ok(link, "the record link is shown");
+  assert.match(link.href, /porta\.fda\.moph\.go\.th/);
+});

@@ -176,3 +176,30 @@ class ClipProgressTests(unittest.IsolatedAsyncioTestCase):
                          [("checking", 0, 3), ("checking", 1, 3), ("checking", 2, 3)])
         self.assertNotIn("job-1", PROGRESS)
         self.assertEqual(await clip_progress("job-1"), {"phase": "waiting"})
+
+
+class ClipFdaLookupTests(unittest.TestCase):
+    def test_visible_food_serial_is_looked_up_once_with_a_clear_title(self):
+        from analyzer.clips import look_up_clip_product
+        recognizer = SimpleNamespace(read_label=lambda jpeg: jpeg.decode(), read_thai_text=lambda jpeg: "")
+        segments = windows(10_000)
+        labels = {time: (b"Vistra Magnesium Bisglycinate\n13-1-00449-5-0241" if time >= 4 else b"Sale today")
+                  for start, end in segments for time in label_times(start, end)}
+        passages = [(start, end, {"state": "quiet", "transcript": ""}) for start, end in segments]
+        asked = []
+        record = {"status": "record", "source": {"url": "https://porta.fda.moph.go.th/x"},
+                  "detailTh": "ทะเบียน", "detailEn": "Thai FDA record lists Vistra",
+                  "record": {"number": "13-1-00449-5-0241", "nameEn": "Vistra Magnesium Bisglycinate"}}
+        with patch("analyzer.clips.check_live_sources", side_effect=lambda query: asked.append(query) or record):
+            start, end, result = look_up_clip_product(recognizer, passages, labels)
+        self.assertEqual(asked, ["13-1-00449-5-0241"])
+        self.assertEqual((start, end), (4000, 10_000))
+        self.assertEqual((result["state"], result["titleEn"], result["sourceStatus"]),
+                         ("unknown", "Found in the Thai FDA register", "record"))
+
+    def test_nothing_identifiable_is_never_sent(self):
+        from analyzer.clips import look_up_clip_product
+        recognizer = SimpleNamespace(read_label=lambda jpeg: "Free shipping today")
+        labels = {time: b"x" for time in label_times(0, 6500)}
+        with patch("analyzer.clips.check_live_sources", side_effect=AssertionError("must not look up")):
+            self.assertIsNone(look_up_clip_product(recognizer, [(0, 6500, {"state": "quiet", "transcript": ""})], labels))

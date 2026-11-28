@@ -146,7 +146,10 @@ def _food_lookup(query, number, url):
         raise ValueError("Incomplete FDA product fields")
     f = {k: v.strip() for k, v in page.fields.items()}
     source = _source(url, "Thai FDA food record · checked", "อย. · ตรวจทะเบียนอาหารเมื่อ")
-    if f.get("fdpdtno") == "----" and f.get("thai") == "" and f.get("eng") == "":
+    # An unknown serial comes back either as "----" or echoed with every record field empty.
+    blank = all(key in f and not f[key] for key in ("thai", "eng", "type", "lcnstatus0"))
+    if (f.get("fdpdtno") == "----" and f.get("thai") == "" and f.get("eng") == "") or (
+            blank and f.get("fdpdtno", "").replace("-", "") == number):
         return _result("no_match", source, "The Thai FDA returned no food record for that serial. The seller’s claim remains unverified.",
                        "ระบบของ อย. ไม่พบข้อมูลอาหารตามเลขนี้ จึงยังยืนยันคำกล่าวของผู้ขายไม่ได้")
     if (not FOOD_SERIAL.fullmatch(f.get("fdpdtno", "")) or f["fdpdtno"].replace("-", "") != number

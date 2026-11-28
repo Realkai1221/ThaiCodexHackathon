@@ -84,6 +84,12 @@ class LiveSourcesTests(unittest.TestCase):
         missing = sources.check_live_sources("00-0-00000-0-0000")
         self.assertEqual(missing["status"], "no_match")
         self.assertIn("no food record for that serial", missing["detailEn"])
+        # The agency also echoes an unknown serial with every record field empty.
+        sources._lookup.cache_clear()
+        self.fetch.return_value = "".join(f'<span id="ContentPlaceHolder1_lbl_{key}">{value}</span>' for key, value in
+                                          {"fdpdtno": "13-1-99999-1-0001", "typecd": "นำเข้า", "type": "", "thai": "",
+                                           "eng": "", "lcnstatus0": ""}.items())
+        self.assertEqual(sources.check_live_sources("13-1-99999-1-0001")["status"], "no_match")
         for exc in (TimeoutError(), IncompleteRead(b""), UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad byte")):
             sources._lookup.cache_clear()
             self.fetch.side_effect = exc

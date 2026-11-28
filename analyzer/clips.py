@@ -17,6 +17,8 @@ from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
 from .evidence import SARA_RECORD, normalise
+from .live_review import review_live_product
+from .live_sources import check_live_sources
 from .recognition import InvalidCapture
 from .upload_integration import CLIP_PATH, MAX_CLIP_BYTES
 
@@ -30,6 +32,13 @@ STRIDE_MS = 4_000
 LABEL_INTERVAL_MS = 500
 PROGRESS_PATH = "/api/clips/progress"
 PROGRESS = {}  # Job id from the page -> phase and windows checked, while that clip is checked.
+LOOKUP_WINDOWS = 6  # Passages read for a product name or Thai food serial when no record matched.
+LOOKUP_TITLES = {  # Thai, English titles for each official lookup outcome.
+    "record": ("พบข้อมูลในทะเบียน อย.", "Found in the Thai FDA register"),
+    "no_match": ("ไม่พบข้อมูลจาก อย.", "No Thai FDA result"),
+    "ambiguous": ("พบผลการค้นหาจาก อย. ที่ต้องตรวจเพิ่ม", "Thai FDA results need a closer look"),
+    "unavailable": ("ตรวจกับ อย. ไม่สำเร็จ", "Thai FDA lookup unavailable"),
+}
 
 
 def windows(duration_ms):
@@ -206,6 +215,51 @@ def encode_window(samples):
     return output.getvalue()
 
 
+def frame_text(recognizer, jpeg):
+    """Read printed text in both language orders, as the live lookup does."""
+    lines = recognizer.read_label(jpeg).splitlines()
+    read_thai = getattr(recognizer, "read_thai_text", None)
+    if read_thai:
+        lines += [line for line in read_thai(jpeg).splitlines() if line not in lines]
+    return "\n".join(lines)
+
+
+def product_query(finding, observed):
+    """The identifier the live lookup would send for this passage, without sending it."""
+    asked = []
+    review_live_product(finding, observed, lookup=lambda query: asked.append(query) or {
+        "status": "insufficient", "source": None, "detailTh": "", "detailEn": ""})
+    return asked[0] if asked else ""
+
+
+def look_up_clip_product(recognizer, passages, labels):
+    """Check the clearest product name or Thai food serial in the clip with the Thai FDA.
+
+    Uses the live extension's rules: only a label-like name or a food serial visible at
+    both ends of a passage leaves this computer. Passages with an unverified claim go first."""
+    texts = {}
+
+    def text(time):
+        jpeg = labels[time]
+        if jpeg not in texts:
+            texts[jpeg] = frame_text(recognizer, jpeg)
+        return texts[jpeg]
+
+    for start, end, finding in sorted(passages, key=lambda item: item[2]["state"] != "unknown")[:LOOKUP_WINDOWS]:
+        times = label_times(start, end)
+        observed = (finding.get("transcript", ""), text(times[-1]), text(times[0]))
+        if not product_query(finding, observed):
+            continue
+        result = review_live_product(finding, observed, lookup=check_live_sources)
+        status = result.get("sourceStatus")
+        if status not in LOOKUP_TITLES:
+            continue
+        if result["state"] != "match":
+            result["titleTh"], result["titleEn"] = LOOKUP_TITLES[status]
+        return start, end, result
+    return None
+
+
 def finding_key(finding):
     source = finding.get("source") or {}
     product = source.get("url") or "".join(normalise(finding.get("labelText", "")).split())
@@ -285,6 +339,7 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels, of
     # Times in the report are positions in the uploaded video, so replay works for any minute.
     report = {"durationMs": duration_ms, "offsetMs": offset_ms, "checkedWindows": 0,
               "totalWindows": len(segments), "findings": []}
+    passages = []
     findings = report["findings"]
     headers = {"Cache-Control": "no-store"}
     for start, end in segments:
@@ -307,6 +362,7 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels, of
 
         report["checkedWindows"] += 1
         progress["checked"] = report["checkedWindows"]
+        passages.append((start, end, finding))
         if finding["state"] == "quiet":
             continue
         if findings and start + offset_ms < findings[-1]["endMs"] and finding_key(finding) == finding_key(findings[-1]):
@@ -315,6 +371,20 @@ async def check_clip_windows(checker, duration_ms, segments, samples, labels, of
                 findings[-1]["labelText"] = finding["labelText"]
         else:
             findings.append({**finding, "startMs": start + offset_ms, "endMs": end + offset_ms})
+    # No reviewed record covers this product: ask the Thai FDA about what the label shows.
+    recognizer = getattr(checker, "recognizer", None)
+    if hasattr(recognizer, "read_label") and not any(item["state"] in ("warning", "match") for item in findings):
+        progress["phase"] = "fda"
+        try:
+            found = await run_in_threadpool(look_up_clip_product, recognizer, passages, labels)
+        except Exception as exc:  # An official site or OCR failure must not discard the checked passages.
+            logging.error("Thai FDA lookup for the clip failed (%s)", type(exc).__name__)
+            found = None
+        if found:
+            start, end, result = found
+            findings.append({**result, "startMs": start + offset_ms, "endMs": end + offset_ms})
+            findings.sort(key=lambda item: item["startMs"])
+            report["fdaLookup"] = result.get("sourceStatus")
     if not any(item["state"] == "match" and (item.get("source") or {}).get("url") == SARA_RECORD["url"]
                for item in findings):
         progress["phase"] = "labels"
