@@ -62,6 +62,96 @@ test("a localized label change clears a static product card without treating con
   for (let i = 0; i < 5; i++) assert.equal(sample(i % 2 ? -30 : 30, 180), false);
 });
 
+test("camera cuts keep the narrator's audio but never carry a visual verdict across products", async () => {
+  const media = new Blob(["sample"]);
+  let body, response, recorder, view;
+  const runtime = { sendMessage: async message => { view = message; } };
+  const app = loadRecorder({
+    getElementById: () => ({}),
+    createElement: () => ({ getContext: () => ({}), toBlob: resolve => resolve(media) })
+  }, runtime, async (_url, options) => {
+    body = options.body;
+    return { ok: true, json: async () => response };
+  });
+  app.MediaRecorder = class {
+    constructor() { recorder = this; }
+    start() { this.state = "recording"; }
+    stop() { this.state = "inactive"; }
+  };
+  app.checkScene = async () => true;
+  const s = { id: "test", generation: 0, audioEpoch: 0, lastSubmittedEnd: -1, recorders: new Set() };
+  app.recordWindow(s);
+  app.reset(s, false, true);
+  assert.equal(recorder.state, "recording");
+  recorder.ondataavailable({ data: media });
+  response = { state: "match" };
+  await recorder.onstop();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(body.get("mixedScene"), "true");
+  assert.equal(view.finding, null);
+  response = { state: "warning", scope: "spoken-claim" };
+  await app.analyze(s, { audio: media, startFrame: media, frame: media, ended: performance.now(), generation: s.generation, mixedScene: true });
+  assert.equal(view.finding.scope, "spoken-claim");
+  app.recordWindow(s);
+  app.reset(s); // A user seek must discard even speech.
+  assert.equal(recorder.state, "inactive");
+  await recorder.onstop();
+  assert.equal(s.finding, null);
+});
+
+test("a two-frame printed warning survives inconclusive speech but a late result cannot follow a seek", async () => {
+  const media = new Blob(["frame"]);
+  const printed = { state: "warning", scope: "printed-claim", printedQuote: "หยุดการอักเสบ" };
+  let complete, view;
+  const app = loadRecorder({
+    getElementById: () => ({}), createElement: () => ({ getContext: () => ({}) })
+  }, { sendMessage: async message => { view = message; } }, async url => {
+    if (url.endsWith("/printed-claim")) return new Promise(resolve => { complete = resolve; });
+    return { ok: true, json: async () => ({ state: "unknown" }) };
+  });
+  const s = { id: "test", generation: 0, recorders: new Set() };
+  app.checkScene = async () => true;
+  const finish = () => complete({ ok: true, json: async () => ({ finding: printed }) });
+  const check = () => app.checkPrintedPair(s, media, media, performance.now());
+  const pending = check();
+  await new Promise(resolve => setImmediate(resolve));
+  finish();
+  await pending;
+  assert.equal(view.finding.printedQuote, printed.printedQuote);
+  await app.analyze(s, { audio: media, startFrame: media, frame: media, ended: performance.now(), generation: s.generation });
+  assert.equal(view.finding, printed);
+  const late = check();
+  await new Promise(resolve => setImmediate(resolve));
+  app.reset(s);
+  finish();
+  await late;
+  assert.equal(s.finding, null);
+});
+
+test("only a recent named spoken warning may finish across edits in the same audio session", async () => {
+  const media = new Blob(["frame"]);
+  for (const [scope, age, seek, expected] of [
+    ["spoken-claim", 5300, false, true], ["spoken-claim", 10100, false, false],
+    ["printed-claim", 1800, false, false], ["spoken-claim", 1800, true, false]
+  ]) {
+    let finish;
+    const app = loadRecorder({
+      getElementById: () => ({}), createElement: () => ({ getContext: () => ({}) })
+    }, { sendMessage: async () => {} }, () => new Promise(resolve => { finish = resolve; }));
+    app.performance = { now: () => age };
+    app.checkScene = async () => true;
+    const s = { id: "test", generation: 2, recorders: new Set() };
+    const pending = app.analyze(s, { audio: media, startFrame: media, frame: media, ended: 0,
+      generation: s.generation, mixedScene: true });
+    app.reset(s, false, !seek);
+    app.reset(s, false, true);
+    finish({ ok: true, json: async () => ({ state: "warning", scope }) });
+    await pending;
+    assert.equal(Boolean(s.finding), expected);
+    if (expected) assert.equal(s.findingExpires, 10000);
+  }
+});
+
 test("the badge mask aligns with the viewport inside Chrome's letterboxed frame", async () => {
   const drawing = [], masks = [];
   const pixels = { drawImage: (...args) => drawing.push(args), fillRect: (...args) => masks.push(args) };

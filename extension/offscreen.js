@@ -2,10 +2,13 @@
 
 const API = "http://127.0.0.1:8765/analyze";
 const WINDOW_MS = 6500;
+const EDITED_SPEECH_WINDOW_MS = 10500;
 const STRIDE_MS = 4000;
 const SAMPLE_MS = 650;
 const MAX_RESULT_AGE_MS = 20000;
 const READ_ALOUD_GRACE_MS = 8000;
+const PRINT_INTERVAL_MS = 3500;
+const RECENT_SPOKEN_MS = 10000;
 const video = document.getElementById("preview");
 const canvas = document.createElement("canvas");
 const context = canvas.getContext("2d", { alpha: false });
@@ -40,6 +43,7 @@ function release(s) {
   s.stopped = true;
   clearTimeout(s.tick);
   s.request?.abort();
+  s.printRequest?.abort();
   for (const recorder of s.recorders) if (recorder.state !== "inactive") recorder.stop();
   s.media?.getTracks().forEach(track => track.stop());
   s.output?.close().catch(() => {});
@@ -53,7 +57,7 @@ function fail(s, message) {
   void notify(s, "CAPTURE_ERROR", { error: message });
 }
 
-function reset(s, keepScene = false) {
+function reset(s, keepScene = false, cameraCut = false) {
   s.generation += 1;
   if (!keepScene) {
     s.finding = null;
@@ -62,9 +66,15 @@ function reset(s, keepScene = false) {
     s.previousFrame = null;
   }
   s.pending = null;
-  s.request?.abort();
-  for (const recorder of s.recorders) if (recorder.state !== "inactive") recorder.stop();
-  s.nextWindow = 0;
+  if (!cameraCut || !s.checkingMixedSpeech) s.request?.abort();
+  s.printRequest?.abort();
+  s.firstPrintFrame = null;
+  s.nextPrintCheck = 0;
+  if (!cameraCut) {
+    s.audioEpoch = (s.audioEpoch || 0) + 1;
+    for (const recorder of s.recorders) if (recorder.state !== "inactive") recorder.stop();
+    s.nextWindow = 0;
+  }
 }
 
 function rect(input, w, h) {
@@ -93,8 +103,9 @@ async function drawFrame(s) {
   const h = video.videoHeight;
   const viewport = viewportInFrame(layout.viewport, w, h);
   if (!viewport) return false;
-  const region = rect(layout.videoRect, viewport.width, viewport.height) ||
-    { x: 0, y: 0, width: viewport.width, height: viewport.height };
+  const videoRegion = rect(layout.videoRect, viewport.width, viewport.height);
+  s.hasVisibleVideo = Boolean(videoRegion);
+  const region = videoRegion || { x: 0, y: 0, width: viewport.width, height: viewport.height };
   const now = performance.now();
   // DOM coordinates may switch to the new zoom before Chrome delivers a frame
   // from the new compositor layout. Those pictures cannot establish a product cut.
@@ -177,7 +188,9 @@ function sceneChanged(s) {
 async function checkScene(s) {
   if (!await drawFrame(s)) return false;
   if (!sceneChanged(s)) return true;
-  reset(s);
+  // A cut can change the product on screen in the middle of a continuous sentence.
+  // Invalidate visual identity immediately but let that sentence finish recording.
+  reset(s, false, true);
   await notify(s, "CLEAR", nextFindingState(s));
   return false;
 }
@@ -185,12 +198,14 @@ async function checkScene(s) {
 async function analyze(s, item) {
   const controller = new AbortController();
   s.request = controller;
+  s.checkingMixedSpeech = Boolean(item.mixedScene);
   const timeout = setTimeout(() => controller.abort("timeout"), 45000);
   try {
     const data = new FormData();
     data.append("audio", item.audio, "segment.webm");
     data.append("startFrame", item.startFrame, "label-start.jpg");
     data.append("frame", item.frame, "label.jpg");
+    if (item.mixedScene) data.append("mixedScene", "true");
     const response = await fetch(API, {
       method: "POST", body: data, signal: controller.signal, credentials: "omit", redirect: "error"
     });
@@ -205,12 +220,21 @@ async function analyze(s, item) {
     if (!response.ok) throw new Error("The local analyzer returned HTTP " + response.status + ".");
     const finding = await response.json();
     if (!["quiet", "unknown", "match", "warning"].includes(finding.state)) throw new Error("The analyzer returned an unreadable finding.");
-    if (!s.stopped && item.generation === s.generation && !controller.signal.aborted &&
-        await checkScene(s) && !s.stopped && item.generation === s.generation) {
+    if (s.stopped || controller.signal.aborted) return;
+    const sceneReady = await checkScene(s);
+    if (s.stopped || controller.signal.aborted) return;
+    const age = performance.now() - item.ended;
+    // An edit may land while Whisper is finishing a sentence. A named quote can
+    // briefly refer back to the continuous audio. A label, lot or dose cannot.
+    const justHeard = item.mixedScene && finding.scope === "spoken-claim" && finding.state === "warning" &&
+      s.generation > item.generation && s.audioEpoch === item.audioEpoch && age < RECENT_SPOKEN_MS && !s.finding;
+    if ((sceneReady && item.generation === s.generation) || justHeard) {
       s.busy = false;
-      if (finding.state !== "quiet" && performance.now() - item.ended < MAX_RESULT_AGE_MS) {
+      const inconclusiveSpeech = finding.state === "unknown" && s.finding?.scope === "printed-claim";
+      const eligible = !item.mixedScene || finding.scope === "spoken-claim";
+      if (eligible && finding.state !== "quiet" && !inconclusiveSpeech && age < MAX_RESULT_AGE_MS) {
         s.finding = finding;
-        s.findingExpires = item.ended + MAX_RESULT_AGE_MS;
+        s.findingExpires = item.ended + (justHeard ? RECENT_SPOKEN_MS : MAX_RESULT_AGE_MS);
       }
       await notify(s, "FINDING", nextFindingState(s));
     }
@@ -221,6 +245,7 @@ async function analyze(s, item) {
   } finally {
     clearTimeout(timeout);
     s.request = null;
+    s.checkingMixedSpeech = false;
     const pending = s.pending;
     s.pending = null;
     if (!s.stopped && pending?.generation === s.generation) void analyze(s, pending);
@@ -231,26 +256,78 @@ function snapshot() {
   return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
 }
 
+async function checkPrintedPair(s, first, last, ended) {
+  const generation = s.generation;
+  const controller = new AbortController();
+  s.printRequest = controller;
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const [startFrame, frame] = await Promise.all([first, last]);
+    if (!startFrame || !frame || controller.signal.aborted) return;
+    const data = new FormData();
+    data.append("startFrame", startFrame, "start.jpg");
+    data.append("frame", frame, "end.jpg");
+    const response = await fetch(API + "/printed-claim", {
+      method: "POST", body: data, signal: controller.signal, credentials: "omit", redirect: "error"
+    });
+    if (response.status === 429) return;
+    if (!response.ok) throw new Error("Printed claim check returned HTTP " + response.status);
+    const { finding } = await response.json();
+    if (finding?.state !== "warning" || finding.scope !== "printed-claim" || controller.signal.aborted) return;
+    if (s.stopped || s.generation !== generation || !await checkScene(s) || s.generation !== generation || s.stopped) return;
+    if (performance.now() - ended >= MAX_RESULT_AGE_MS) return;
+    s.finding = finding;
+    s.findingExpires = ended + MAX_RESULT_AGE_MS;
+    await notify(s, "FINDING", nextFindingState(s));
+  } catch (error) {
+    if (!s.stopped && !controller.signal.aborted) console.warn("Could not check the printed claim.", error.message);
+  } finally {
+    clearTimeout(timeout);
+    if (s.printRequest === controller) s.printRequest = null;
+  }
+}
+
+function samplePrintedClaim(s) {
+  const now = performance.now();
+  if (!s.hasVisibleVideo || s.speaking) { s.firstPrintFrame = null; return; }
+  if (s.printRequest || now < s.nextPrintCheck || s.finding?.state === "warning") return;
+  const first = s.firstPrintFrame;
+  if (!first || now - first.time > 3 * SAMPLE_MS) {
+    s.firstPrintFrame = { time: now, frame: snapshot() };
+    return;
+  }
+  if (now - first.time < SAMPLE_MS) return;
+  s.firstPrintFrame = null;
+  s.nextPrintCheck = now + PRINT_INTERVAL_MS;
+  void checkPrintedPair(s, first.frame, snapshot(), now);
+}
+
 function recordWindow(s) {
   const generation = s.generation;
+  const audioEpoch = s.audioEpoch;
   const recorder = new MediaRecorder(s.audio, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 32000 });
   const startingFrame = snapshot();
   s.recorders.add(recorder);
   const parts = [];
   recorder.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
   recorder.onerror = () => fail(s, "Chrome could not record audio from this tab.");
-  const end = setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, WINDOW_MS);
+  const stop = () => { if (recorder.state === "recording") recorder.stop(); };
+  let end = setTimeout(() => {
+    if (s.generation === generation) stop();
+    else end = setTimeout(stop, EDITED_SPEECH_WINDOW_MS - WINDOW_MS);
+  }, WINDOW_MS);
   recorder.onstop = async () => {
     clearTimeout(end);
     s.recorders.delete(recorder);
-    if (s.stopped || s.generation !== generation || !parts.length) return;
+    if (s.stopped || s.audioEpoch !== audioEpoch || !parts.length) return;
     try {
       const ended = performance.now();
-      if (!await checkScene(s) || generation !== s.generation || s.stopped) return;
+      if (!await checkScene(s) || s.audioEpoch !== audioEpoch || s.stopped) return;
+      const endGeneration = s.generation;
       const [startFrame, frame] = await Promise.all([startingFrame, snapshot()]);
-      if (!startFrame || !frame || s.stopped || generation !== s.generation || ended <= s.lastSubmittedEnd) return;
+      if (!startFrame || !frame || s.stopped || endGeneration !== s.generation || ended <= s.lastSubmittedEnd) return;
       const audio = new Blob(parts, { type: recorder.mimeType });
-      const item = { audio, startFrame, frame, generation, ended };
+      const item = { audio, startFrame, frame, audioEpoch, generation: endGeneration, mixedScene: generation !== endGeneration, ended };
       s.lastSubmittedEnd = ended;
       if (s.request) s.pending = item;
       else void analyze(s, item);
@@ -267,7 +344,8 @@ async function tick(s) {
     }
     // A product can switch while the assistant reads a finding aloud.
     if (await checkScene(s) && !s.speaking) {
-      if (!s.stopped && performance.now() >= s.nextWindow && s.recorders.size < 2) {
+      if (s.printedClaims) samplePrintedClaim(s);
+      if (!s.stopped && performance.now() >= s.nextWindow && s.recorders.size < 3) {
         recordWindow(s);
         s.nextWindow = performance.now() + STRIDE_MS;
       }
@@ -276,14 +354,24 @@ async function tick(s) {
   if (!s.stopped) s.tick = setTimeout(() => tick(s), SAMPLE_MS);
 }
 
-async function begin({ id, streamId }) {
+async function begin({ id, streamId, printedClaims }) {
   release(current);
   const s = { id, generation: 0, stopped: false, recorders: new Set(), nextWindow: 0,
-    lastSubmittedEnd: -1, pending: null, request: null };
+    lastSubmittedEnd: -1, pending: null, request: null, printedClaims, nextPrintCheck: 0 };
   current = s;
   try {
     const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
-    s.media = await navigator.mediaDevices.getUserMedia({ audio: { mandatory }, video: { mandatory } });
+    // Chrome's default tab frames can shrink small packaging and Thai diacritics
+    // below OCR resolution even when the user can read them in the player.
+    const constraints = { audio: { mandatory }, video: { mandatory: {
+      ...mandatory, minWidth: 1280, maxWidth: 1920, minHeight: 720, maxHeight: 1200
+    } } };
+    try {
+      s.media = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (error) {
+      if (error.name !== "OverconstrainedError") throw error;
+      s.media = await navigator.mediaDevices.getUserMedia({ audio: { mandatory }, video: { mandatory } });
+    }
     s.media.getTracks().forEach(track => track.addEventListener("ended", () => fail(s, "The tab stopped sharing its stream.")));
     s.audio = new MediaStream(s.media.getAudioTracks());
     s.output = new AudioContext();

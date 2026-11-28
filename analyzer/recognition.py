@@ -15,7 +15,11 @@ import numpy as np
 from faster_whisper import WhisperModel
 from PIL import Image, UnidentifiedImageError
 
-from .evidence import AMOUNT_PREFIX, DOSE_CUE, HEALTH_CLAIM, LABEL_PREFIX, NEGATION, assess, normalise
+from .evidence import (
+    AMOUNT_PREFIX, DOSE_CUE, HEALTH_CLAIM, LABEL_PREFIX, LOT_BRAND, NAMED_PLANTY_TREATMENT,
+    NEGATION, PRINTED_PLANTY_NAME, SARA_NAME, assess, normalise,
+)
+from .printed_logo import read_planty_logo
 
 
 DEFAULT_MODEL = "Thaweewat/whisper-th-small-ct2"
@@ -51,6 +55,40 @@ def ends_during_speech(samples):
     blocks = samples[-(len(samples) // block * block):].reshape(-1, block)
     levels = np.sqrt(np.mean(blocks ** 2, axis=1))
     return bool(np.max(levels[-6:]) > max(0.003, np.max(levels) * 0.05))
+
+
+def enclosed_phrases(samples):
+    """Find spans between two audible pauses, with context after the second pause."""
+    block = 320  # 20 ms at 16 kHz
+    if len(samples) < 16000 * 2:
+        return []
+    levels = np.sqrt(np.mean(samples[:len(samples) // block * block].reshape(-1, block) ** 2, axis=1))
+    quiet = levels < max(0.003, np.max(levels) * 0.05)
+    runs = np.flatnonzero(np.diff(np.r_[False, quiet, False])).reshape(-1, 2)
+    # A sustained dip distinguishes a phrase boundary from a stop consonant.
+    pauses = [(start + end) * 0.01 for start, end in runs if end - start >= 10]
+    duration = len(samples) / 16000
+    return [(left, right) for left, right in zip(pauses, pauses[1:])
+            if right - left >= 1.0 and duration - right >= 1.0]
+
+
+REPORTED_CLAIM = re.compile(r"อ้างว่า|กล่าวอ้าง|กล่าวว่า|บอกว่า|ถามว่า|ข่าว|ลือ|อย่า|ระวัง|หลอก|โกหก|เท็จ|ยกตัวอย่าง|จริงไหม"
+                            r"|\b(?:claims? that|allegedly|rumou?r|scam|debunk(?:ed)?|denied|quoted?)\b")
+
+
+def named_statement(segments, phrases):
+    # Inspect the whole unprompted passage before isolating anything. Taking a
+    # clause out of a correction, quotation or denial can reverse its meaning.
+    full_text = clean_transcript(" ".join(segment.text.strip() for segment in segments))
+    context = normalise(full_text)
+    if not full_text or NEGATION.search(context) or REPORTED_CLAIM.search(context):
+        return ""
+    words = [word for segment in segments for word in segment.words]
+    for left, right in phrases:
+        phrase = "".join(word.word for word in words if left < (word.start + word.end) / 2 < right).strip()
+        if NAMED_PLANTY_TREATMENT.fullmatch(re.sub(r"\s+", "", normalise(phrase))):
+            return phrase
+    return ""
 
 
 class InvalidCapture(ValueError):
@@ -125,30 +163,78 @@ class LocalRecognizer:
         lang = "eng+tha" if "tha" in languages else "eng"
         return f"Tesseract ({lang})", [executable, "stdin", "stdout", "-l", lang, "--psm", "11"]
 
-    def read_label(self, jpeg):
+    @staticmethod
+    def _read_text(command, jpeg):
         result = subprocess.run(
-            self.ocr_command, input=jpeg, capture_output=True, timeout=20, check=True,
+            command, input=jpeg, capture_output=True, timeout=20, check=True,
         )
         return result.stdout.decode("utf-8", errors="replace").strip()[:3000]
 
-    def transcribe(self, samples, vocabulary=None):
+    def read_label(self, jpeg):
+        return self._read_text(self.ocr_command, jpeg)
+
+    def read_logo(self, jpeg):
+        if self.ocr_name == "Apple Vision":
+            return read_planty_logo(jpeg, self.ocr_command)
+        return ""
+
+    def read_thai_text(self, jpeg):
+        # Mixed-script packaging and Thai ad copy need different language priorities.
+        if self.ocr_name == "Apple Vision":
+            return self._read_text([*self.ocr_command, "--thai-first"], jpeg)
+        if "eng+tha" in self.ocr_command:
+            command = ["tha" if part == "eng+tha" else part for part in self.ocr_command]
+            return self._read_text(command, jpeg)
+        return ""
+
+    def _segments(self, samples, vocabulary=None, *, word_timestamps=False):
         segments, _ = self.model.transcribe(
             samples, language="th", beam_size=3, temperature=0.0, initial_prompt=vocabulary,
             condition_on_previous_text=False, vad_filter=True,
             vad_parameters={"min_silence_duration_ms": 300},
+            word_timestamps=word_timestamps,
         )
         segments = list(segments)
         # Dropping a low-quality segment could erase a preceding or trailing negation.
         if any(s.avg_logprob < -1.0 or s.compression_ratio > 2.4 for s in segments):
-            return ""
+            return []
+        return segments
+
+    def transcribe(self, samples, vocabulary=None):
+        segments = self._segments(samples, vocabulary)
         return clean_transcript(" ".join(s.text.strip() for s in segments).strip()[:2000])
 
     def recognize(self, audio, jpeg, start_jpeg):
         verify_frame(jpeg)
         verify_frame(start_jpeg)
         samples = speech_samples(audio)
-        if np.sqrt(np.mean(samples ** 2)) < 0.0003 or ends_during_speech(samples):
+        if np.sqrt(np.mean(samples ** 2)) < 0.0003:
             return "", "", ""
+        if ends_during_speech(samples):
+            phrases = enclosed_phrases(samples)
+            if not phrases:
+                return "", "", ""
+            label = self.read_label(jpeg)
+            visible = normalise(label)
+            printed_name = PRINTED_PLANTY_NAME.search(visible)
+            # A partly legible cream package justifies a speech pass. This hint
+            # cannot establish identity; the two logo words still have to be read.
+            if (SARA_NAME.search(visible) or LOT_BRAND.search(visible)
+                    or not (printed_name or "cream" in visible or "ครีม" in visible)):
+                return "", "", ""
+            heard = named_statement(self._segments(samples, word_timestamps=True), phrases)
+            if not heard:
+                return "", "", ""
+            start_label = label if start_jpeg == jpeg else self.read_label(start_jpeg)
+            start_visible = normalise(start_label)
+            if SARA_NAME.search(start_visible) or LOT_BRAND.search(start_visible):
+                return "", "", ""
+            if not printed_name:
+                logo = self.read_logo(jpeg)
+                if not PRINTED_PLANTY_NAME.fullmatch(normalise(logo)):
+                    return "", "", ""
+                label += "\n" + logo
+            return heard, label, label if start_jpeg == jpeg else start_label
         heard = self.transcribe(samples)
         if not heard:
             return "", "", ""

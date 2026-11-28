@@ -2,11 +2,13 @@
 
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
-**Presenting today?** Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/) plays a prepared scenario.
+**Presenting the Chrome extension?** The [YouTube rehearsal guide and recordings](presentation/README.md) include the verified spoken and printed warnings.
+
+Start the local analyzer and open the [live clip checker](http://127.0.0.1:8765/upload/). The [two-person rehearsal plan](PRE_DEMO.md) includes the judging criteria, a three-minute script and screenshots from actual runs. The [public walkthrough](https://realkai1221.github.io/ThaiCodexHackathon/) plays a prepared scenario.
 
 ## Live Chrome extension
 
-Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/main.zip), or use a local clone. Open its root folder in a terminal.
+For the Planty Life presentation, download and extract the [presentation build](https://github.com/Realkai1221/ThaiCodexHackathon/archive/refs/heads/codex/youtube-presentation.zip), or check out `codex/youtube-presentation` in your clone. Open its root folder in a terminal.
 
 1. **Start the local analyzer.** Follow the [setup commands](analyzer/README.md) from the repository root and leave its terminal running. The first start downloads the speech model. Check that [analyzer health](http://127.0.0.1:8765/health) reports `ready`.
 2. **Load the extension in desktop Chrome 116 or newer.** Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the **extension** folder containing `manifest.json`.
@@ -14,6 +16,10 @@ Download and extract the [repository ZIP](https://github.com/Realkai1221/ThaiCod
 4. **Inspect or stop.** Open a sign for the explanation, the original source when available, and Thai read-aloud on systems with a locally installed Thai voice. Choose **Stop checking** to end capture. Navigating away or closing the selected tab also ends the session.
 
 **Keyboard access.** In Chrome, **Alt+Shift+K** focuses the sign in the monitored tab. Press **Enter** to inspect it and **Escape** to close the panel. **Alt+Shift+X** stops capture. On a Mac, use **Option** for Alt. The toolbar popup lists your actual bindings under **แป้นพิมพ์ลัด · Keyboard shortcuts** and links to Chrome’s shortcut settings.
+
+**Present the original Planty Life advertisement.** On the presentation Mac, restart the local analyzer if needed and reload the unpacked extension in `chrome://extensions`. Open the [publisher’s YouTube video](https://www.youtube.com/watch?v=k1E4TUoaJWg), pause at the beginning, select **Start checking this tab**, then play. Two fresh Chrome runs showed a warning around 0:03. Open the sign to see the Thai wording about strengthening bone tissue and cartilage and the dated official findings. The analyzer reads the name and advertising text in two separate video frames. [Thai FDA findings](https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/)
+
+To demonstrate the narrator's claim, pause the ad at 0:05 before starting the extension. Play with sound. On the presentation Mac the spoken warning appeared around 0:22 in a recorded run. Open it to show the Thai transcript, the explanation and the official source. [Cue the original ad at 0:05](https://www.youtube.com/watch?v=k1E4TUoaJWg&t=5s)
 
 The sign stays available through quiet audio and the end of Thai read-aloud, until a new finding replaces it, the product changes, the viewer seeks or stops, or 20 seconds elapse from the end of the last matching capture window. When the panel closes with focus on one of its controls, focus returns to the sign. The SARA check names the matched detail on the collapsed sign: **พาราเซตามอล 500 มก. ตรงทะเบียน**.
 

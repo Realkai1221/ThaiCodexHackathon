@@ -10,6 +10,16 @@ PLANTY_ALERT = {
     "date": "2026-11-24",
     "url": "https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/",
 }
+PLANTY_CLAIM_REVIEW = {
+    "titleTh": "คำกล่าวเรื่องบำบัดโรคขัดกับข้อมูลของ อย.",
+    "titleEn": "The spoken treatment claim conflicts with Thai FDA findings",
+    "detailTh": "ผู้พูดระบุชื่อ Planty Life และอ้างว่าบำบัดอาการหรือโรคของข้อหรือกระดูกได้ "
+                "อย. ระบุว่าเป็นครีมบำรุงผิวและชี้ว่าคำโฆษณานี้เกินจริง ผลนี้ครอบคลุมเฉพาะคำกล่าวที่ได้ยิน",
+    "detailEn": "The speaker names Planty Life and claims it can treat a bone or joint condition. "
+                "The Thai FDA identified it as a body cream and found these advertising claims exaggerated. "
+                "This review covers the named claim in the audio.",
+    "source": PLANTY_ALERT,
+}
 SARA_RECORD = {
     "title": "Thai FDA drug registration 1A 821/43",
     "titleTh": "อย. · ทะเบียนยา 1A 821/43",
@@ -119,7 +129,7 @@ def alerted_lot(label):
     return None
 
 
-def assess(transcript, label_text, start_label):
+def assess(transcript, label_text, start_label, *, mixed_scene=False):
     """A finding requires identity evidence at both ends of this audio window."""
     speech = normalise(transcript)
     # Thai ASR word spacing varies. Keep English word boundaries for negation and intent.
@@ -149,6 +159,8 @@ def assess(transcript, label_text, start_label):
     )
 
     if LOT_BRAND.search(label) or LOT_BRAND.search(start):
+        if mixed_scene:
+            return decision
         # This finding concerns the visible label even when the speaker is simply reading it.
         lot = alerted_lot(label)
         if lot and alerted_lot(start) == lot:
@@ -172,6 +184,14 @@ def assess(transcript, label_text, start_label):
         return decision
     if NEGATION.search(speech):
         return decision
+    named_claim = (not (sara or start_sara) and PRINTED_PLANTY_NAME.search(label)
+                   and NAMED_PLANTY_TREATMENT.fullmatch(re.sub(r"\s+", "", speech)))
+    if mixed_scene:
+        # A cut breaks label continuity. Only the explicitly named, corroborated
+        # utterance can be compared with the source in this window.
+        if named_claim:
+            decision.update(PLANTY_CLAIM_REVIEW, state="warning", scope="spoken-claim")
+        return decision
     if joint and PRODUCT_SUBJECT.search(speech) and planty and start_planty and not (sara or start_sara):
         decision.update(
             state="warning", titleTh="มีคำเตือนจาก อย.", titleEn="Official warning",
@@ -194,16 +214,6 @@ def assess(transcript, label_text, start_label):
             detailTh="ข้อมูลในช่วงนี้ยังจับคู่คำกล่าวและฉลากกับหลักฐานที่ตรวจสอบได้ไม่ครบ",
             detailEn="The visible label and spoken claim could not both be matched to a reviewed record. Check a clearer label or consult the official source.",
         )
-        if (not (sara or start_sara) and PRINTED_PLANTY_NAME.search(label)
-                and NAMED_PLANTY_TREATMENT.fullmatch(re.sub(r"\s+", "", speech))):
-            decision["claimReview"] = {
-                "titleTh": "คำกล่าวเรื่องบำบัดโรคขัดกับข้อมูลของ อย.",
-                "titleEn": "The spoken treatment claim conflicts with Thai FDA findings",
-                "detailTh": "ผู้พูดระบุชื่อ Planty Life และอ้างว่าบำบัดอาการหรือโรคของข้อหรือกระดูกได้ "
-                            "อย. ระบุว่าเป็นครีมบำรุงผิวและชี้ว่าคำโฆษณานี้เกินจริง ผลนี้ครอบคลุมเฉพาะคำกล่าวที่ได้ยิน",
-                "detailEn": "The speaker names Planty Life and claims it can treat a bone or joint condition. "
-                            "The Thai FDA identified it as a body cream and found these advertising claims exaggerated. "
-                            "This review covers the named claim in the audio.",
-                "source": PLANTY_ALERT,
-            }
+        if named_claim:
+            decision["claimReview"] = PLANTY_CLAIM_REVIEW
     return decision

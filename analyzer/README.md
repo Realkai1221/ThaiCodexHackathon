@@ -27,11 +27,13 @@ python -m unittest discover -s analyzer -v
 
 The endpoint accepts one independently decodable WebM audio segment (up to 15 seconds / 6 MiB) and two JPEGs (up to 2 MiB each). It returns `quiet`, `warning`, `match` or `unknown` with Thai and English explanations, the observed transcript and ending frame text, and an applicable source. Silence and routine prices stay quiet. Recognition failures return a service error.
 
-A warning requires an unprompted transcription of an affirmative product treatment claim and a Planty Life label in both images. The source covers claims about joint or bone treatment. [Planty Life alert](https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/)
+For an unnamed treatment claim, a Planty Life warning requires an affirmative transcription and the product label in both images. When a camera cut interrupts a sentence, the extension can also check a completed statement in which the speaker names Planty Life and the ending image corroborates the name. That warning quotes the spoken claim. [Planty Life alert](https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/)
+
+The extension checks visible advertising text independently through `POST /analyze/printed-claim`. It sends two JPEGs sampled from the visible player during the same scene. A warning requires the full product name and the same reviewed Thai treatment claim in both frames, and quotes the printed text. The macOS implementation reads Thai text and Latin lettering separately. Printed checks use their own worker so they can run while speech recognition is busy.
 
 A green sign requires a standalone reading of the SARA ingredient and strength, the name in both images, and a matching ingredient, strength and registration number on the ending label. A second speech pass can clarify an ingredient spelling only after unprompted speech already contains the matching amount and unit. It uses a small list of ingredient names and cannot trigger a warning. A match confirms only those two spoken details. [SARA registration record](https://ndi.fda.moph.go.th/drug_detail/index/?rcno=4300821&rctype=1A&register=MUEgODIxLzQz)
 
-The analyzer defers clips that end during speech to leave room for a trailing Thai negation. Overlapping captures give it another chance to hear the full sentence. Unclear speech, continuous background sound, obscured labels and product switches can delay or prevent a finding. For example, the tested Thai voice pronounced one joint-disease phrase as `โรคข้อ`, which Whisper transcribed as `รูปข้อ`; that wording produced an unverified result.
+The analyzer defers unfinished speech to leave room for a trailing Thai negation. A complete named statement between two pauses can be checked with the surrounding speech retained as context. Unclear speech, continuous background sound, obscured labels and product switches can delay or prevent a finding. For example, the tested Thai voice pronounced one joint-disease phrase as `โรคข้อ`, which Whisper transcribed as `รูปข้อ`. That wording produced an unverified result.
 
 ## Person 1 integration
 
