@@ -48,7 +48,7 @@
   }
 
   // The FDA detail pages could not be reached from Thailand during verification.
-  // Use the official registration search without sending anything the user typed.
+  // Pass only the parsed registration to the FDA's public search on click.
   const drugSearchUrl = "https://oryor.com/check-product-serial";
   const drugLink = el("a", { id: "drugLookupLink", target: "_blank", rel: "noopener noreferrer", "aria-describedby": "drugLookupNote" });
   const copyLabel = el("span");
@@ -63,12 +63,12 @@
     drugLookup.hidden = !registration;
     copyNumber.textContent = registration;
     if (!registration) { drugLink.removeAttribute("href"); return; }
-    drugLink.href = drugSearchUrl;
+    drugLink.href = drugSearchUrl + "?serial=" + encodeURIComponent(registration);
     drugLink.textContent = t("ตรวจเลขทะเบียนนี้ที่เว็บไซต์ อย. ↗", "Check this number on the Thai FDA site ↗");
     drugLink.setAttribute("aria-label", drugLink.textContent + t(" (เปิดในแท็บใหม่)", " (opens in a new tab)"));
     copyLabel.textContent = t("คัดลอก", "Copy");
-    drugNote.textContent = t("คัดลอกเลขแล้ววางในช่องค้นหาบนเว็บไซต์ อย. เพื่อเทียบชื่อ ตัวยา และสถานะทะเบียน",
-      "Paste the number into the Thai FDA registration search. Compare the name, ingredient and registration status yourself.");
+    drugNote.textContent = t("เปิดผลค้นหาของ อย. เทียบเลขทะเบียนเต็ม ชื่อ และตัวยา แล้วตรวจสถานะทะเบียน",
+      "Opens the FDA search results. Compare the full number, name and ingredient, and check the registration status.");
   }
 
   copyButton.addEventListener("click", async () => {
