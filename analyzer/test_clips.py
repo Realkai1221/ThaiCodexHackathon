@@ -1,5 +1,7 @@
+import asyncio
 import io
 import json
+import math
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -9,7 +11,7 @@ from fastapi import HTTPException
 from PIL import Image
 from starlette.datastructures import UploadFile
 
-from analyzer.clips import SAMPLE_RATE, analyze_upload, decode_audio, decode_clip, decode_labels, windows
+from analyzer.clips import SAMPLE_RATE, analyze_upload, decode_audio, decode_clip, decode_labels, label_times, windows
 from analyzer.recognition import InvalidCapture
 from analyzer.upload_integration import MAX_CLIP_BYTES
 
@@ -48,12 +50,16 @@ class ClipTests(unittest.TestCase):
     def test_frame_sampling_follows_presentation_time(self):
         container = SimpleNamespace(decode=lambda stream: iter([VideoFrame(2, "white"), VideoFrame(3, "red")]))
         stream = SimpleNamespace(duration=2, time_base=1, start_time=2)
-        frames = decode_labels(container, stream, [0, 0.5, 1, 2, 2.5], origin=2)
-        self.assertEqual(color(frames[0]), (255, 255, 255))
+        end = 2.125
+        just_before_end = math.nextafter(end, -math.inf)
+        frames = decode_labels(container, stream, [0, 0.125, 0.5, 1.125, just_before_end, end, 2.5], origin=1.875)
+        self.assertEqual(color(frames[0]), (0, 0, 0))
+        self.assertEqual(color(frames[0.125]), (255, 255, 255))
         self.assertEqual(color(frames[0.5]), (255, 255, 255))
-        self.assertGreater(color(frames[1])[0], 250)
-        self.assertLess(color(frames[1])[1], 5)
-        self.assertEqual(color(frames[2]), color(frames[1]))
+        self.assertGreater(color(frames[1.125])[0], 250)
+        self.assertLess(color(frames[1.125])[1], 5)
+        self.assertEqual(color(frames[just_before_end]), color(frames[1.125]))
+        self.assertEqual(color(frames[end]), (0, 0, 0))
         self.assertEqual(color(frames[2.5]), (0, 0, 0))
 
     def test_decoding_exposes_each_window_including_the_last_partial_one(self):
@@ -69,7 +75,11 @@ class ClipTests(unittest.TestCase):
             duration, segments, _, _ = decode_clip(io.BytesIO(b"\x00\x00\x00\x0cftypisom"))
         self.assertEqual(duration, 10_000)
         self.assertEqual(segments, [(0, 6500), (4000, 10_000), (8000, 10_000)])
-        self.assertEqual(video.call_args.args[2], [0, 4, 6.5, 8, 10])
+        targets = video.call_args.args[2]
+        self.assertEqual(targets[0], 0)
+        self.assertIn(0.5, targets)
+        self.assertIn(np.nextafter(6.5, 0), targets)
+        self.assertLess(targets[-1], 10)
 
     def test_corrupt_media_and_missing_audio_are_actionable(self):
         with self.assertRaisesRegex(InvalidCapture, "valid MP4"):
@@ -83,15 +93,18 @@ class ClipTests(unittest.TestCase):
 class ClipUploadTests(unittest.IsolatedAsyncioTestCase):
     async def report(self, replies):
         checker = SimpleNamespace(check_window=AsyncMock(side_effect=replies))
-        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(checker=checker)))
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(checker=checker)),
+                                  receive=asyncio.Event().wait)
         segments = windows(10_000)
-        labels = {time / 1000: str(time).encode() for segment in segments for time in segment}
+        labels = {time: str(time).encode() for start, end in segments for time in label_times(start, end)}
         decoded = (10_000, segments, np.zeros(10 * SAMPLE_RATE), labels)
         with io.BytesIO(b"mp4") as data, patch("analyzer.clips.decode_clip", return_value=decoded), \
                 patch("analyzer.clips.encode_window", return_value=b"opus") as encode:
             response = await analyze_upload(request, UploadFile(data, filename="clip.mp4", size=3))
         self.assertEqual(len(encode.call_args_list[0].args[0]), 6_500 * SAMPLE_RATE // 1000)
-        checker.check_window.assert_any_await(audio=b"opus", start_frame=b"0", end_frame=b"6500", wait=True)
+        times = label_times(*segments[0])
+        checker.check_window.assert_any_await(audio=b"opus", start_frame=labels[times[0]], end_frame=labels[times[-1]],
+                                              interior_frames=[labels[t] for t in times[1:-1]], wait=True)
         self.assertEqual(response.headers["cache-control"], "no-store")
         return response, json.loads(response.body)
 

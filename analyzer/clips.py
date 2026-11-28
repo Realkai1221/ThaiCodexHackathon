@@ -8,8 +8,9 @@ from itertools import chain
 
 import av
 import numpy as np
+from anyio import create_task_group
 from fastapi import APIRouter, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
@@ -24,10 +25,30 @@ MAX_PIXELS = 4096 * 2304
 SAMPLE_RATE = 48_000
 WINDOW_MS = 6_500
 STRIDE_MS = 4_000
+LABEL_INTERVAL_MS = 500
 
 
 def windows(duration_ms):
     return [(start, min(start + WINDOW_MS, duration_ms)) for start in range(0, duration_ms, STRIDE_MS)]
+
+
+def label_times(start_ms, end_ms):
+    """Sample the displayed labels throughout the half-open audio interval."""
+    times = [ms / 1000 for ms in range(start_ms, end_ms, LABEL_INTERVAL_MS)]
+    times.append(math.nextafter(end_ms / 1000, -math.inf))
+    return times
+
+
+def check_track_end(stream, decoded_end, kind):
+    """A fast-start MP4 can report its full duration even when media is missing."""
+    if getattr(stream, "duration", None) is None or stream.time_base is None:
+        return decoded_end
+    declared_end = float(((stream.start_time or 0) + stream.duration) * stream.time_base)
+    # Allow AAC padding and rounding between track timescales.
+    if decoded_end + 0.05 < declared_end:
+        raise InvalidCapture(f"The MP4 is incomplete: the {kind} track ends early. "
+                             "Download or export the complete clip and try again.")
+    return declared_end
 
 
 def decode_audio(container, stream, origin, duration):
@@ -47,6 +68,7 @@ def decode_audio(container, stream, origin, duration):
                 has_samples = True
     if not has_samples:
         raise InvalidCapture("The MP4 has no decodable audio samples.")
+    check_track_end(stream, origin + cursor / SAMPLE_RATE, "audio")
     return audio
 
 
@@ -67,34 +89,38 @@ def decode_labels(container, stream, targets, origin):
     labels = {}
     target_index = 0
     previous = None
-    last_time = None
+    previous_time = last_time = None
+    frame_count = 0
     for frame in container.decode(stream):
         if frame.time is None:
             continue
         if frame.width * frame.height > MAX_PIXELS:
             raise InvalidCapture("Use video no larger than 4096 × 2304 pixels.")
         time = frame.time - origin
-        if targets[target_index] < time:
-            visible = previous
-            if visible is None and time <= 0.15:
-                visible = frame
-            jpeg = frame_jpeg(visible)
+        if target_index < len(targets) and targets[target_index] < time:
+            jpeg = frame_jpeg(previous)
             while target_index < len(targets) and targets[target_index] < time:
                 labels[targets[target_index]] = jpeg
                 target_index += 1
-            if target_index == len(targets):
-                return labels
+        previous_time = last_time
         previous, last_time = frame, time
+        frame_count += 1
     if previous is None:
         raise InvalidCapture("The MP4 has no decodable video frames.")
 
     # An audio track can outlast the video track. Avoid attaching its claims to an old label.
-    video_end = last_time + 0.15
-    if stream.duration is not None and stream.time_base is not None:
-        video_end = max(video_end, float(((stream.start_time or 0) + stream.duration) * stream.time_base) - origin)
+    if getattr(previous, "duration", 0) and previous.time_base is not None:
+        frame_span = float(previous.duration * previous.time_base)
+    elif frame_count == getattr(stream, "frames", None) and stream.duration is not None:
+        # Some decoders omit frame durations. Once every declared frame has arrived,
+        # its final picture may legitimately be held until the end of the track.
+        frame_span = float(((stream.start_time or 0) + stream.duration) * stream.time_base) - previous.time
+    else:
+        frame_span = last_time - previous_time if previous_time is not None else 0
+    video_end = check_track_end(stream, previous.time + frame_span, "video") - origin
     last_jpeg, blank = frame_jpeg(previous), frame_jpeg(None)
     for target in targets[target_index:]:
-        labels[target] = last_jpeg if target <= video_end else blank
+        labels[target] = last_jpeg if target < video_end else blank
     return labels
 
 
@@ -105,7 +131,7 @@ def decode_clip(file):
         raise InvalidCapture("Choose a valid MP4 file.")
     file.seek(0)
     try:
-        with av.open(file, format="mov", options=options) as container:
+        with av.open(file, mode="r", format="mov", options=options) as container:
             if not container.streams.video:
                 raise InvalidCapture("Export the MP4 with a playable video track and try again.")
             if not container.streams.audio:
@@ -120,9 +146,9 @@ def decode_clip(file):
             samples = decode_audio(container, container.streams.audio[0], origin, duration)
 
         segments = windows(duration_ms)
-        targets = sorted({time / 1000 for segment in segments for time in segment})
+        targets = sorted({time for start, end in segments for time in label_times(start, end)})
         file.seek(0)
-        with av.open(file, format="mov", options=options) as container:
+        with av.open(file, mode="r", format="mov", options=options) as container:
             video = container.streams.video[0]
             if video.codec_context.width * video.codec_context.height > MAX_PIXELS:
                 raise InvalidCapture("Use video no larger than 4096 × 2304 pixels.")
@@ -156,6 +182,15 @@ def finding_key(finding):
     return finding["state"], product, claim
 
 
+async def cancel_on_disconnect(request, scope):
+    # FastAPI has already read the multipart body, so only this listener needs receive().
+    while True:
+        message = await request.receive()
+        if message["type"] == "http.disconnect":
+            scope.cancel()
+            return
+
+
 @router.post(CLIP_PATH)
 async def analyze_upload(request: Request, video: UploadFile):
     if not video.size:
@@ -167,17 +202,26 @@ async def analyze_upload(request: Request, video: UploadFile):
     except InvalidCapture as exc:
         raise HTTPException(422, str(exc)) from exc
 
+    async with create_task_group() as tasks:
+        tasks.start_soon(cancel_on_disconnect, request, tasks.cancel_scope)
+        response = await check_clip_windows(request.app.state.checker, duration_ms, segments, samples, labels)
+        tasks.cancel_scope.cancel()  # Stop listening once the report is ready.
+        return response
+    return Response(status_code=499)  # Client closed the request.
+
+
+async def check_clip_windows(checker, duration_ms, segments, samples, labels):
     report = {"durationMs": duration_ms, "checkedWindows": 0, "totalWindows": len(segments), "findings": []}
     findings = report["findings"]
-    checker = request.app.state.checker
     headers = {"Cache-Control": "no-store"}
     for start, end in segments:
         left = start * SAMPLE_RATE // 1000
         right = end * SAMPLE_RATE // 1000
         try:
             audio = await run_in_threadpool(encode_window, samples[left:right])
-            finding = await checker.check_window(audio=audio, start_frame=labels[start / 1000],
-                                                 end_frame=labels[end / 1000], wait=True)
+            frames = [labels[time] for time in label_times(start, end)]
+            finding = await checker.check_window(audio=audio, start_frame=frames[0], end_frame=frames[-1],
+                                                 interior_frames=frames[1:-1], wait=True)
         except (HTTPException, av.error.FFmpegError, ValueError) as exc:
             if isinstance(exc, HTTPException):
                 code, detail = exc.status_code, str(exc.detail)

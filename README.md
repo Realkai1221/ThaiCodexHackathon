@@ -21,6 +21,10 @@ Chrome grants tab capture when you invoke the extension on a tab. [Chrome tab ca
 
 Teammates on macOS can check their analyzer installation with `python tests/check-live-analyzer.py` in the activated environment. The [six-case check](tests/check-live-analyzer.py) generates Thai speech locally and sends it with product-card images through the same endpoint Chrome uses.
 
+## Check an uploaded clip
+
+Start the analyzer from this checkout and open the [local upload page](http://127.0.0.1:8765/upload/). Choose an MP4 with video and audio, up to 60 seconds and 50 MiB, and press **ตรวจคลิป · Check clip**. Select a finding’s timestamp to replay the passage, or open its source to inspect the record. The page works with the Chrome extension switched off.
+
 ### Use the same MP4 for Chrome and clip uploads
 
 From the repository root, activate the analyzer environment on a Mac with the Kanya voice and run the following commands. Choose a new output filename if the file already exists.

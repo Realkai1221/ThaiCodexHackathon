@@ -35,13 +35,14 @@ The analyzer defers clips that end during speech to leave room for a trailing Th
 
 ## Person 1 integration
 
-Inside the FastAPI clip handler, await the same checker that powers the Chrome extension. Pass independently decodable audio bytes and JPEG bytes from the first and last visible frames of the same interval. Process windows in chronological order and add the interval's timing to each result.
+The upload route calls the same checker as the Chrome extension. For each passage it samples the label every half second and immediately before the passage ends. A warning or match requires the sampled labels to support the same product throughout. A cut shorter than the sampling interval can fall between samples.
 
 ```python
 finding = await request.app.state.checker.check_window(
     audio=webm_opus_bytes,
     start_frame=first_jpeg_bytes,
     end_frame=last_jpeg_bytes,
+    interior_frames=interior_jpegs,
 )
 timed_finding = {**finding, "startMs": start_ms, "endMs": end_ms}
 ```
