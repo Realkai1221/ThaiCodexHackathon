@@ -26,8 +26,12 @@ The top-level result is the highest-priority finding, with `warning` first. The 
 
 The reviewed guidance covers treatment and prevention claims for cosmetics and dietary supplements in Thailand, the United States, and the United Kingdom. The existing media endpoint continues to handle the SARA ingredient-and-strength demonstration. General regulatory comparisons describe the marketing claim in the supplied text. Their applicability depends on the stated or inferred product category.
 
-## Optional AI extraction
+## Claim extraction and evidence matching
 
-The default `local_rules` mode covers common Thai and English phrases. For paraphrases and more languages, set `TEXT_ANALYSIS_MODEL=gpt-4.1-mini` and `OPENAI_API_KEY` in the analyzer process environment. This sends the submitted fields for text requests to OpenAI and returns `analysis_mode: "openai"`. The service checks extracted quotes against the input and selects sources from its local catalog. If the provider is unavailable, `local_fallback` indicates that the service applied the local rules. Keep credentials in the server environment.
+Set `OPENAI_API_KEY` in the analyzer process environment before starting the text endpoint. By default it sends the request's text fields to OpenAI and uses `gpt-4.1-mini` to extract verbatim claims and classify their topics and product types. The response includes `analysis_mode: "openai"`. Set `TEXT_ANALYSIS_MODEL` to override the model with one that supports Chat Completions structured outputs.
+
+The Python backend checks each extracted quote against the input. It uses the claim and product to select records and guidance from the reviewed source catalog. The model has no evidence lookup tools and supplies no citations.
+
+The service returns HTTP 503 if extraction is unavailable. For an offline demo, start the service with `TEXT_ANALYSIS_MODE=local_rules python -m analyzer.text_api`. That mode uses phrase patterns for common Thai and English demo claims and reports `analysis_mode: "local_rules"`.
 
 Run the backend regression tests with `python -m unittest analyzer.test_text_analysis -v`.

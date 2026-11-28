@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect, Request
 from starlette.responses import JSONResponse
 
-from .text_analysis import analyze_text
+from .text_analysis import ExtractionUnavailable, analyze_text
 
 
 EXTENSION_ORIGIN = r"chrome-extension://[a-p]{32}"
@@ -55,7 +55,10 @@ async def analyze_text_request(request: Request):
     if not (inputs["transcript"].strip() or inputs["text"].strip()):
         return error(422, "Provide a non-empty transcript or text.")
 
-    result = await run_in_threadpool(analyze_text, inputs)
+    try:
+        result = await run_in_threadpool(analyze_text, inputs)
+    except ExtractionUnavailable as exc:
+        return error(503, str(exc))
     return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 

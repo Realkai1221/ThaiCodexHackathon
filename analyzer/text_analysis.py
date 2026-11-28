@@ -8,13 +8,13 @@ from pathlib import Path
 import re
 import unicodedata
 from urllib import request
-from urllib.error import URLError
 
 
 SOURCES = json.loads(Path(__file__).with_name("regulatory_sources.json").read_text(encoding="utf-8"))
 PRODUCT_TYPES = ("cosmetic", "supplement", "medicine", "unknown")
 CLAIM_TYPES = ("bone_joint_claim", "disease_claim", "other_health_claim")
 MAX_CLAIMS = 12
+DEFAULT_MODEL = "gpt-4.1-mini"
 
 PLANTY = re.compile(r"planty[\s-]*life|แพลนตี้\s*ไลฟ์", re.IGNORECASE)
 PLANTY_LABEL = re.compile(
@@ -88,6 +88,10 @@ MESSAGES = {
     ),
 }
 STATUS_ORDER = {"warning": 0, "unverified": 1, "unclear": 2}
+
+
+class ExtractionUnavailable(Exception):
+    """Raised when the configured extractor cannot analyze a request."""
 
 
 @dataclass(frozen=True)
@@ -269,26 +273,26 @@ def compare_claim(claim, label):
 
 
 def analyze_text(inputs):
-    local = local_claims(inputs)
-    model = os.getenv("TEXT_ANALYSIS_MODEL", "").strip()
-    api_key = os.getenv("OPENAI_API_KEY", "").strip()
-    mode = "local_rules"
-    claims = local
-    if model:
+    mode = os.getenv("TEXT_ANALYSIS_MODE", "openai").strip()
+    if mode == "local_rules":
+        claims = local_claims(inputs)
+    elif mode == "openai":
+        api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        if not api_key:
+            raise ExtractionUnavailable("Set OPENAI_API_KEY to enable claim extraction.")
+        model = os.getenv("TEXT_ANALYSIS_MODEL", "").strip() or DEFAULT_MODEL
         try:
-            if not api_key:
-                raise ValueError("Missing OpenAI API key")
             claims = openai_claims(inputs, model, api_key)
-            mode = "openai"
-        except (URLError, OSError, ValueError, KeyError, IndexError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
             logging.warning("Text extraction unavailable (%s)", type(exc).__name__)
-            mode = "local_fallback"
+            raise ExtractionUnavailable("Claim extraction is unavailable. Retry shortly.") from exc
+    else:
+        raise ExtractionUnavailable("Set TEXT_ANALYSIS_MODE to openai or local_rules.")
     label = label_name(inputs)
     results = []
     seen = set()
-    # Retain locally verifiable official warnings even when model extraction is enabled.
-    reviewed = [result for claim in local if (result := compare_claim(claim, label))["status"] == "warning"]
-    for result in (*reviewed, *(compare_claim(claim, label) for claim in claims)):
+    for claim in claims:
+        result = compare_claim(claim, label)
         key = (normalise(result["claim"]).casefold().rstrip(".!。！"), result["product"])
         if key not in seen:
             seen.add(key)

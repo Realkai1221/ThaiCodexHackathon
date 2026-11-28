@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from analyzer.text_analysis import analyze_text
+from analyzer.text_analysis import ExtractionUnavailable, analyze_text
 
 
 class TextAnalysisTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class TextAnalysisTests(unittest.TestCase):
         return analyze_text({"transcript": transcript, "text": text, "label_text": label_text})
 
     def setUp(self):
-        self.settings = patch.dict(os.environ, {"TEXT_ANALYSIS_MODEL": ""})
+        self.settings = patch.dict(os.environ, {"TEXT_ANALYSIS_MODE": "local_rules"})
         self.settings.start()
         self.addCleanup(self.settings.stop)
 
@@ -96,13 +96,15 @@ class TextAnalysisTests(unittest.TestCase):
              "claim_type": "bone_joint_claim", "product": "Planty Life", "product_type": "cosmetic"},
         ]}
         response = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps(fake_output)}}]}
-        with patch.dict(os.environ, {"TEXT_ANALYSIS_MODEL": "test-model", "OPENAI_API_KEY": "test-key"}), \
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=True), \
              patch("analyzer.text_analysis.request.urlopen",
                    return_value=io.BytesIO(json.dumps(response).encode())) as send:
             result = self.check_claim(text=quote)
         args, kwargs = send.call_args
         self.assertEqual(args[0].full_url, "https://api.openai.com/v1/chat/completions")
-        self.assertFalse(json.loads(args[0].data)["store"])
+        payload = json.loads(args[0].data)
+        self.assertEqual(payload["model"], "gpt-4.1-mini")
+        self.assertFalse(payload["store"])
         self.assertGreater(kwargs["timeout"], 0)
         self.assertEqual(result["analysis_mode"], "openai")
         self.assertEqual(len(result["claims"]), 1)
@@ -110,10 +112,16 @@ class TextAnalysisTests(unittest.TestCase):
         self.assertNotIn("source_url", result)
         self.assertEqual(len(result["regulatory_comparisons"]), 3)
 
-    def test_hosted_failure_falls_back_to_reviewed_local_rules(self):
-        with patch.dict(os.environ, {"TEXT_ANALYSIS_MODEL": "test-model", "OPENAI_API_KEY": "test-key"}), \
-             patch("analyzer.text_analysis.request.urlopen", side_effect=URLError("test")), \
-             self.assertLogs(level="WARNING"):
-            result = self.check_claim(text="Planty Life cream treats joint disease.")
-        self.assertEqual(result["analysis_mode"], "local_fallback")
-        self.assertEqual(result["status"], "warning")
+    def test_provider_failure_does_not_return_a_regulatory_result(self):
+        with (
+            patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=True),
+            patch("analyzer.text_analysis.request.urlopen", side_effect=URLError("test")),
+            self.assertLogs(level="WARNING"),
+            self.assertRaisesRegex(ExtractionUnavailable, "Claim extraction is unavailable"),
+        ):
+            self.check_claim(text="Planty Life cream treats joint disease.")
+
+    def test_default_mode_requires_api_key(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ExtractionUnavailable, "Set OPENAI_API_KEY"):
+                self.check_claim(text="Planty Life cream treats joint disease.")
