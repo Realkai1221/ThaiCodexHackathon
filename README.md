@@ -2,6 +2,8 @@
 
 **[Open SureKon](https://realkai1221.github.io/ThaiCodexHackathon/)** · [Watch the Chrome extension in action](https://realkai1221.github.io/ThaiCodexHackathon/#extension) · [Explore the case archive](https://realkai1221.github.io/ThaiCodexHackathon/#ads)
 
+[Watch the SureKon pitch on YouTube](https://youtu.be/4t8VDLEKfoU)
+
 A Thai-language shopping-stream checker for the TSIN × OpenAI hackathon. The Chrome extension reads a selected tab’s audio and video while a local service checks the spoken claim and visible label against reviewed Thai records.
 
 **For judges — photo analysis is partially implemented.** SureKon’s AI product investigator already lets you choose a product photo or paste a screenshot. The demo backend has no OpenAI API key configured, so it cannot analyse the image or return a finding. To try a working check now, upload an MP4 clip.
