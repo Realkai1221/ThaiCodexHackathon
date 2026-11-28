@@ -1,0 +1,73 @@
+{
+  "planty_life": {
+    "jurisdiction": "TH",
+    "authority": "Thai FDA via the Anti-Fake News Center",
+    "source_title": "Planty Life advertising alert",
+    "source_url": "https://www.antifakenewscenter.com/ผลิตภัณฑ์สุขภาพ/planty-life/",
+    "source_date": "2026-11-24",
+    "explanation_th": "อย. ระบุว่า Planty Life จดแจ้งเป็นครีมบำรุงผิว และพบว่าคำโฆษณาว่ารักษาโรคกระดูกและข้อเกินจริง ใบรับจดแจ้งถูกยกเลิกเมื่อ 6 กรกฎาคม 2569",
+    "explanation_en": "The Thai FDA found that Planty Life had been notified as a skin-care body cream and that the advertised bone and joint treatment claims were exaggerated. The cosmetic notification was cancelled on July 6, 2026."
+  },
+  "guidelines": [
+    {
+      "jurisdiction": "TH",
+      "authority": "Thai FDA",
+      "product_types": ["cosmetic"],
+      "claim_types": ["disease_claim", "bone_joint_claim"],
+      "comparison": "outside_cosmetic_advertising",
+      "source_title": "Thai FDA guidance on cosmetic advertising",
+      "source_url": "https://dis.fda.moph.go.th/detail-newsUpdate?id=3298",
+      "source_date": "2025-09-11",
+      "explanation_th": "แนวทางของ อย. ระบุว่าโฆษณาเครื่องสำอางห้ามอ้างสรรพคุณรักษาโรค",
+      "explanation_en": "Thai FDA guidance excludes disease-treatment claims from cosmetic advertising."
+    },
+    {
+      "jurisdiction": "TH",
+      "authority": "Thai FDA",
+      "product_types": ["supplement"],
+      "claim_types": ["disease_claim", "bone_joint_claim"],
+      "comparison": "outside_supplement_advertising",
+      "source_title": "Thai FDA advice on dietary supplements",
+      "source_url": "https://dis.fda.moph.go.th/detail-infoGraphic?id=349",
+      "source_date": "2014-11-13",
+      "explanation_th": "อย. เตือนว่าผลิตภัณฑ์เสริมอาหารไม่มีผลในการป้องกัน บรรเทา หรือรักษาโรค",
+      "explanation_en": "The Thai FDA advises that dietary supplements do not prevent, relieve, or treat disease."
+    },
+    {
+      "jurisdiction": "US",
+      "authority": "U.S. FDA",
+      "product_types": ["cosmetic"],
+      "claim_types": ["disease_claim", "bone_joint_claim"],
+      "comparison": "drug_classification_relevant",
+      "source_title": "Is It a Cosmetic, a Drug, or Both?",
+      "source_url": "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/it-cosmetic-drug-or-both-or-it-soap",
+      "source_date": null,
+      "explanation_th": "FDA สหรัฐฯ ระบุว่าคำอ้างรักษาหรือป้องกันโรคอาจแสดงวัตถุประสงค์การใช้เป็นยา แม้สินค้าจะขายเป็นเครื่องสำอาง",
+      "explanation_en": "The U.S. FDA considers disease treatment or prevention claims evidence of drug intended use, including for products marketed as cosmetics."
+    },
+    {
+      "jurisdiction": "US",
+      "authority": "U.S. FDA",
+      "product_types": ["supplement"],
+      "claim_types": ["disease_claim", "bone_joint_claim"],
+      "comparison": "outside_structure_function_claims",
+      "source_title": "FDA guidance on structure/function claims for dietary supplements",
+      "source_url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/small-entity-compliance-guide-structurefunction-claims",
+      "source_date": null,
+      "explanation_th": "FDA สหรัฐฯ แยกคำกล่าวอ้างการรักษาหรือป้องกันโรคออกจากคำกล่าวอ้างเกี่ยวกับการทำงานตามปกติของร่างกายสำหรับผลิตภัณฑ์เสริมอาหาร",
+      "explanation_en": "U.S. FDA guidance treats disease-treatment or prevention claims differently from dietary supplement structure/function claims."
+    },
+    {
+      "jurisdiction": "GB",
+      "authority": "UK MHRA",
+      "product_types": ["cosmetic", "supplement"],
+      "claim_types": ["disease_claim", "bone_joint_claim"],
+      "comparison": "medicine_classification_relevant",
+      "source_title": "Borderline products: how to tell if your product is a medicine",
+      "source_url": "https://www.gov.uk/guidance/borderline-products-how-to-tell-if-your-product-is-a-medicine",
+      "source_date": "2026-07-02",
+      "explanation_th": "MHRA พิจารณาคำกล่าวอ้างว่าสามารถรักษาหรือป้องกันโรคประกอบการจัดประเภทสินค้าว่าเป็นยาหรือไม่",
+      "explanation_en": "The MHRA considers how the product is presented, including disease-treatment or prevention claims, when deciding whether it is a medicine."
+    }
+  ]
+}

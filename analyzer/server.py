@@ -14,6 +14,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .evidence import assess
 from .recognition import InvalidCapture, LocalRecognizer
+from .text_api import add_text_route
 
 
 @asynccontextmanager
@@ -47,6 +48,9 @@ async def validate_upload(request: Request, call_next):
         if int(length) > MAX_AUDIO + 2 * MAX_FRAME + 64 * 1024:
             return JSONResponse({"detail": "Captured segment is too large."}, status_code=413)
     return await call_next(request)
+
+
+add_text_route(app)
 
 
 @app.get("/health")
