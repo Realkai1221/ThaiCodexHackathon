@@ -22,7 +22,7 @@ def poster(clip, seconds, destination):
 
 if __name__ == "__main__":
     PUBLIC.mkdir(exist_ok=True)
-    for name, seconds in (("planty", 0.7), ("sara", 5.1)):
+    for name, seconds in (("planty", 1.55), ("sara", 5.1)):
         clip = ROOT / f"web/upload/media/{name}-ad.mp4"
         copyfile(clip, PUBLIC / clip.name)
         poster(clip, seconds, PUBLIC / f"{name}-ad.jpg")
